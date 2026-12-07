@@ -95,6 +95,7 @@ function defaultData(){
       selectedSchool:null,
       weekRows:[],
       manualEdits:{},
+      weeklyEdits:{},
       fetchedWeek:'',
       lastError:''
     }
@@ -143,7 +144,8 @@ function normalizeData(raw){
       year:Number(d.schoolTimetable?.year)||new Date().getFullYear(),
       semester:String(d.schoolTimetable?.semester||'1'),
       weekRows:Array.isArray(d.schoolTimetable?.weekRows)?d.schoolTimetable.weekRows:[],
-      manualEdits:d.schoolTimetable?.manualEdits&&typeof d.schoolTimetable.manualEdits==='object'?d.schoolTimetable.manualEdits:{}
+      manualEdits:d.schoolTimetable?.manualEdits&&typeof d.schoolTimetable.manualEdits==='object'?d.schoolTimetable.manualEdits:{},
+      weeklyEdits:d.schoolTimetable?.weeklyEdits&&typeof d.schoolTimetable.weeklyEdits==='object'?d.schoolTimetable.weeklyEdits:{}
     },
     scheduleView:{
       start:Number(d.scheduleView?.start??DEFAULT_VIEW_START),
