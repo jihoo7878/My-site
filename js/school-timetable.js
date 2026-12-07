@@ -49,23 +49,69 @@ function renderSchoolSummary(){
   }
 }
 function schoolCellKey(date,period){return `${date}|${period}`;}
+function schoolWeeklyCellKey(date,period){
+  const weekday=new Date(date+'T12:00:00').getDay();
+  return weekday>=1&&weekday<=5?`${weekday}|${period}`:null;
+}
+function ensureSchoolWeeklyEdits(s){
+  const weekly=s.weeklyEdits||(s.weeklyEdits={});
+  const latest=new Map();
+  Object.entries(s.manualEdits||{}).forEach(([key,value])=>{
+    const [date,period]=key.split('|');
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^\d+$/.test(period||''))return;
+    const weeklyKey=schoolWeeklyCellKey(date,Number(period));
+    if(!weeklyKey||Object.prototype.hasOwnProperty.call(weekly,weeklyKey))return;
+    const previous=latest.get(weeklyKey);
+    if(!previous||date>previous.date)latest.set(weeklyKey,{date,value});
+  });
+  let migrated=false;
+  latest.forEach(({value},key)=>{
+    if(!Object.prototype.hasOwnProperty.call(weekly,key)){weekly[key]=value;migrated=true;}
+  });
+  if(migrated){s.weeklyEdits=weekly;save();}
+  return weekly;
+}
+let schoolAutoFetchAttemptedWeek='';
+function refreshSchoolWeekIfNeeded(s,weekStart){
+  if(!window.studyFlowAccountId||!s?.schoolCode||!s?.officeCode||s.fetchedWeek===weekStart||schoolAutoFetchAttemptedWeek===weekStart)return;
+  schoolAutoFetchAttemptedWeek=weekStart;
+  fetchSchoolWeek();
+}
+let schoolWeekRolloverTimer=null;
+function scheduleSchoolWeekRollover(){
+  if(schoolWeekRolloverTimer)clearTimeout(schoolWeekRolloverTimer);
+  const now=new Date();
+  const daysUntilMonday=(8-now.getDay())%7||7;
+  const nextMonday=new Date(now.getFullYear(),now.getMonth(),now.getDate()+daysUntilMonday,0,0,1);
+  schoolWeekRolloverTimer=setTimeout(()=>{
+    schoolAutoFetchAttemptedWeek='';
+    renderSchoolWeek();
+    scheduleSchoolWeekRollover();
+  },Math.max(1000,nextMonday-now));
+}
 function renderSchoolWeek(){
   const box=$('schoolWeekView');
   const s=data.schoolTimetable||{};
   if(!s.schoolCode){box.innerHTML='<div class="school-preview-empty">학교를 설정하면 주간 시간표가 여기에 표시됩니다.</div>';return;}
   const dates=schoolWeekDates();
-  const rows=s.weekRows||[];
+  const weekStart=dates[0];
+  refreshSchoolWeekIfNeeded(s,weekStart);
+  const rows=s.fetchedWeek===weekStart?(s.weekRows||[]):[];
   const periods=[...new Set(rows.map(r=>Number(r.PERIO)).filter(Number.isFinite))].sort((a,b)=>a-b);
-  if(!periods.length){box.innerHTML='<div class="school-preview-empty">아직 조회된 시간표가 없습니다. 학교·학기 설정을 확인해 주세요.</div>';return;}
+  if(!periods.length){box.innerHTML='<div class="school-preview-empty">이번 주 시간표를 불러오고 있어요. 조회되지 않으면 학교·학기 설정을 확인해 주세요.</div>';return;}
   const edits=s.manualEdits||{};
-  let table='<div class="school-edit-hint">수업 칸을 누르면 과목과 교실을 직접 수정할 수 있어요. 수정 내용은 자동 저장됩니다.</div><table class="school-week-table"><thead><tr><th>교시</th>'+dates.map((d,i)=>`<th>${schoolWeekDays[i]}</th>`).join('')+'</tr></thead><tbody>';
+  const weeklyEdits=ensureSchoolWeeklyEdits(s);
+  let table='<div class="school-edit-hint">수업 칸을 누르면 과목과 교실을 직접 수정할 수 있어요. 수정 내용은 같은 요일·교시에 매주 적용되고 자동 저장됩니다.</div><table class="school-week-table"><thead><tr><th>교시</th>'+dates.map((d,i)=>`<th>${schoolWeekDays[i]}</th>`).join('')+'</tr></thead><tbody>';
   periods.forEach(p=>{
     table+=`<tr><th>${p}교시</th>`;
     dates.forEach(date=>{
       const key=schoolCellKey(date,p);
       const original=rows.find(x=>x.ALL_TI_YMD===date&&Number(x.PERIO)===p)||null;
-      const edited=Object.prototype.hasOwnProperty.call(edits,key);
-      const r=edited?edits[key]:original;
+      const weeklyKey=schoolWeeklyCellKey(date,p);
+      const hasDateEdit=Object.prototype.hasOwnProperty.call(edits,key);
+      const hasWeeklyEdit=!!weeklyKey&&Object.prototype.hasOwnProperty.call(weeklyEdits,weeklyKey);
+      const edited=hasDateEdit||hasWeeklyEdit;
+      const r=hasDateEdit?edits[key]:hasWeeklyEdit?weeklyEdits[weeklyKey]:original;
       const subject=r&&!r._empty?(r.ITRT_CNTNT||''): '';
       const room=r&&!r._empty?(r.CLAS_NM||''):'';
       const shown=subject||'—';
@@ -76,7 +122,7 @@ function renderSchoolWeek(){
   box.innerHTML=table+'</tbody></table>';
   const status=$('schoolTimetableStatus');
   if(status&&!s.lastError){
-    const editCount=Object.keys(edits).length;
+    const editCount=Object.keys(weeklyEdits).length;
     status.textContent=(s.fetchedWeek?`저장된 시간표 표시 중 · ${s.year}학년도 ${s.semester}학기`:'시간표가 표시되고 있습니다.')+(editCount?` · 직접 수정 ${editCount}건`: '');
   }
 }
@@ -84,20 +130,25 @@ function editSchoolTimetableCell(date,period){
   const s=data.schoolTimetable;
   const key=schoolCellKey(date,period);
   const edits=s.manualEdits||(s.manualEdits={});
+  const weeklyEdits=ensureSchoolWeeklyEdits(s);
+  const weeklyKey=schoolWeeklyCellKey(date,period);
   const original=(s.weekRows||[]).find(x=>x.ALL_TI_YMD===date&&Number(x.PERIO)===Number(period))||null;
-  const current=Object.prototype.hasOwnProperty.call(edits,key)?edits[key]:original;
+  const hasDateEdit=Object.prototype.hasOwnProperty.call(edits,key);
+  const current=hasDateEdit?edits[key]:(weeklyKey&&Object.prototype.hasOwnProperty.call(weeklyEdits,weeklyKey)?weeklyEdits[weeklyKey]:original);
   const currentSubject=current&&!current._empty?(current.ITRT_CNTNT||''):'';
   const currentRoom=current&&!current._empty?(current.CLAS_NM||''):'';
   const subject=prompt(`${date} ${period}교시 과목을 입력하세요.\n비워두면 해당 교시를 비웁니다.`,currentSubject);
   if(subject===null)return;
   if(!subject.trim()){
-    edits[key]={_empty:true,ITRT_CNTNT:'',CLAS_NM:''};
+    weeklyEdits[weeklyKey]={_empty:true,ITRT_CNTNT:'',CLAS_NM:''};
   }else{
     const room=prompt('교실 또는 수업 장소를 입력하세요. (선택)',currentRoom);
     if(room===null)return;
-    edits[key]={ITRT_CNTNT:subject.trim(),CLAS_NM:room.trim()};
+    weeklyEdits[weeklyKey]={ITRT_CNTNT:subject.trim(),CLAS_NM:room.trim()};
   }
+  delete edits[key];
   s.manualEdits=edits;
+  s.weeklyEdits=weeklyEdits;
   save();
   renderSchoolWeek();
   toast('시간표 수정 내용을 저장했어요.');
@@ -163,6 +214,7 @@ function initSchoolTimetable(){
   if(yearInput&&!yearInput.value)yearInput.value=new Date().getFullYear();
   renderSchoolSummary();
   renderSchoolWeek();
+  scheduleSchoolWeekRollover();
   $('schoolWeekView')?.addEventListener('click',e=>{
     const cell=e.target.closest('[data-school-date][data-school-period]');
     if(!cell)return;
