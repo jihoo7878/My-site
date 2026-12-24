@@ -1364,10 +1364,10 @@ function openWeeklyTaskModal(){
           <button class="schedule-duration-preset" type="button" data-weekly-task-duration="300">5시간</button>
           <button class="schedule-duration-preset" type="button" data-weekly-task-duration="360">6시간</button>
         </div>
-        <div class="schedule-duration-adjust">
-          <button class="schedule-duration-preset" type="button" id="weeklyTaskDurationMinus">−10분</button>
-          <span class="muted" style="font-size:11px">10분 단위 · 최대 6시간</span>
-          <button class="schedule-duration-preset" type="button" id="weeklyTaskDurationPlus">＋10분</button>
+        <div class="schedule-duration-stepper">
+          <button class="mini" type="button" id="weeklyTaskDurationMinus" aria-label="소요 시간 10분 줄이기">− 10분</button>
+          <span>10분 단위 · 최대 6시간</span>
+          <button class="mini" type="button" id="weeklyTaskDurationPlus" aria-label="소요 시간 10분 늘리기">＋ 10분</button>
         </div>
       </div>
     </div>
