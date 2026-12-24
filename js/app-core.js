@@ -827,12 +827,7 @@ function renderScheduleSubjectOptions(selected=''){
     const normalized=normalize(subject);
     return excluded.has(normalized)||(/[|｜]/.test(subject)&&['미적분','영어'].includes(normalized));
   };
-  const custom=(data.todoCategories||[])
-    .filter(category=>category.type==='subject')
-    .map(category=>String(category.name||'').trim())
-    .filter(subject=>subject&&!isExcluded(subject));
-  const subjects=[...new Set([...base,...custom])]
-    .filter(subject=>!isExcluded(subject));
+  const subjects=base.filter(subject=>!isExcluded(subject));
   container.innerHTML=subjects.map(subject=>{
     const active=subject===selected;
     return `<button class="schedule-subject-chip${active?' active':''}" type="button" data-schedule-subject="${escapeHTML(subject)}" aria-pressed="${active}">${escapeHTML(subject)}</button>`;
@@ -1546,7 +1541,6 @@ function render(){
 
   renderCalendar();
   renderSchedule();
-  renderTodo();
   renderGrades();
 }
 

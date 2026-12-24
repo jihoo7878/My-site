@@ -56,14 +56,6 @@ const timeToMinutes=t=>{
 
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 
-function defaultTodoCategories(){
-  return [
-    {id:'todo-subject-korean',name:'국어',type:'subject',builtin:true},
-    {id:'todo-subject-math',name:'수학',type:'subject',builtin:true},
-    {id:'todo-subject-english',name:'영어',type:'subject',builtin:true}
-  ];
-}
-
 function defaultData(){
   return {
     goal:40,
@@ -81,10 +73,6 @@ function defaultData(){
     logs:[],
     calendarEvents:[],
     gradeRecords:{school:[],mock:[]},
-    todoCategories:defaultTodoCategories(),
-    todoItems:[],
-    todoRoutines:[],
-    todoCelebratedDates:[],
     schoolTimetable:{
       schoolName:'',
       officeCode:'',
@@ -133,11 +121,7 @@ function normalizeData(raw){
       school:Array.isArray(d.gradeRecords?.school)?d.gradeRecords.school:[],
       mock:Array.isArray(d.gradeRecords?.mock)?d.gradeRecords.mock:[]
     },
-    todoCategories:Array.isArray(d.todoCategories)?d.todoCategories:defaultTodoCategories(),
-    todoItems:Array.isArray(d.todoItems)?d.todoItems:[],
     weeklyTasks:Array.isArray(d.weeklyTasks)?d.weeklyTasks:[],
-    todoRoutines:Array.isArray(d.todoRoutines)?d.todoRoutines:[],
-    todoCelebratedDates:Array.isArray(d.todoCelebratedDates)?d.todoCelebratedDates:[],
     schoolTimetable:{
       ...base.schoolTimetable,
       ...(d.schoolTimetable&&typeof d.schoolTimetable==='object'?d.schoolTimetable:{}),
