@@ -326,6 +326,7 @@ function renderSchedule(){
         $('scheduleScroll').scrollTo({left:Math.max(0,target.offsetLeft-timeWidth),behavior:'smooth'});
       }
       renderSelection();
+      if(typeof renderWeeklyTasks==='function')renderWeeklyTasks();
     };
     head.addEventListener('click',focusDay);
     head.addEventListener('keydown',event=>{
@@ -553,6 +554,7 @@ function renderSchedule(){
   scroll.scrollTop=previousTop;
 
   renderSelection();
+  if(typeof renderWeeklyTasks==='function')renderWeeklyTasks();
 }
 
 /* 선택 일정 및 선택 위치 표시 */
@@ -1327,6 +1329,16 @@ function openWeeklyTaskModal(){
     save();
     toast(placeInSchedule?'할 일을 시간표와 함께 추가했어요.':'할 일을 추가했어요.');
   });
+  $('weeklyTaskPlaceInSchedule').addEventListener('change',event=>{
+    const hint=$('weeklyTaskPlaceHint');
+    if(!event.target.checked){
+      hint.textContent='시간표에 배치하지 않고 할 일 목록에만 추가합니다.';
+    }else if(selected){
+      hint.textContent=`선택 구간 ${timeText(start)}–${timeText(end)}에 추가합니다.`;
+    }else{
+      hint.textContent='시간표에서 먼저 드래그한 구간이 있으면 그 시간에 배치해요. 없으면 16:00부터 1시간으로 추가합니다.';
+    }
+  });
 }
 $('addWeeklyTaskBtn').addEventListener('click',openWeeklyTaskModal);
 
@@ -1444,7 +1456,6 @@ function render(){
 
   renderCalendar();
   renderSchedule();
-  renderWeeklyTasks();
   renderTodo();
   renderGrades();
 }
