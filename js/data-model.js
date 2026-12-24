@@ -212,28 +212,6 @@ function normalizeData(raw){
     })
     .filter(b=>b.end>b.start);
 
-  const defaultCategories=defaultTodoCategories();
-  const savedCategories=Array.isArray(d.todoCategories)?d.todoCategories:[];
-  const categoryMap=new Map();
-  [...defaultCategories,...savedCategories].forEach(c=>{
-    if(!c||!String(c.name||'').trim())return;
-    const name=String(c.name).trim();
-    if([...categoryMap.values()].some(x=>x.name.toLowerCase()===name.toLowerCase()))return;
-    const id=String(c.id||uid());
-    categoryMap.set(id,{id,name,type:['subject','life'].includes(c.type)?c.type:'life',builtin:!!c.builtin});
-  });
-  result.todoCategories=[...categoryMap.values()];
-  const validCategoryIds=new Set(result.todoCategories.map(c=>c.id));
-  result.todoItems=result.todoItems.filter(x=>x&&String(x.title||'').trim()&&/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')).map(x=>({
-    id:String(x.id||uid()),title:String(x.title).trim(),date:x.date,
-    categoryId:validCategoryIds.has(String(x.categoryId))?String(x.categoryId):'',
-    done:!!x.done,routineId:x.routineId?String(x.routineId):null,routineSourceDate:/^\d{4}-\d{2}-\d{2}$/.test(x.routineSourceDate||'')?x.routineSourceDate:null,createdAt:x.createdAt||new Date().toISOString()
-  }));
-  result.todoRoutines=result.todoRoutines.filter(x=>x&&String(x.title||'').trim()).map(x=>({
-    id:String(x.id||uid()),title:String(x.title).trim(),categoryId:validCategoryIds.has(String(x.categoryId))?String(x.categoryId):'',
-    startDate:/^\d{4}-\d{2}-\d{2}$/.test(x.startDate||'')?x.startDate:todayISO(),active:x.active!==false,createdAt:x.createdAt||new Date().toISOString()
-  }));
-  result.todoCelebratedDates=[...new Set(result.todoCelebratedDates.filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)))];
   result.gradeRecords.school=result.gradeRecords.school.filter(x=>x&&String(x.name||'').trim()).map(x=>({
     id:String(x.id||uid()),name:String(x.name).trim(),subjects:Array.isArray(x.subjects)?x.subjects.filter(v=>v&&String(v.name||'').trim()).map(v=>({id:String(v.id||uid()),name:String(v.name).trim(),credit:Math.max(0.5,Number(v.credit)||1),grade:clamp(Math.round(Number(v.grade)||1),1,5)})):[]
   }));
