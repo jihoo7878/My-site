@@ -2046,3 +2046,7 @@ button.mini:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:no
 .day-column.is-focused{background-color:#a6b5ff12!important}
 
 .schedule-block-subject{color:inherit}
+
+.schedule-block.study .block-status .block-progress,
+.schedule-block.study .block-status .block-progress-track{display:none!important}
+.schedule-block-subject{color:inherit}

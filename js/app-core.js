@@ -464,16 +464,17 @@ function renderSchedule(){
       el.style.top=visible.top+'px';
       el.style.height=visible.height+'px';
       if(/^#[0-9a-fA-F]{6}$/.test(block.color||'')){
-        el.style.backgroundColor=block.color;
-        el.style.borderColor=block.color+'99';
-        el.style.color=scheduleBlockTextColor(block.color);
+        const displayColor=getSchedulePaletteColor(block.color);
+        el.style.backgroundColor=displayColor;
+        el.style.borderColor=displayColor+'99';
+        el.style.setProperty('color',scheduleBlockTextColor(displayColor),'important');
       }
 
       const progress=getBlockProgress(block,date);
       const categoryLabel=block.type==='class'?'수업':block.type==='study'?'인강·자습':block.type==='personal'?'개인 일정':'기타';
       const occurrenceDone=!!block.doneDates?.[date];
       const statusMarkup=block.type==='study'
-        ? `<div class="block-status"><input class="block-check" type="checkbox" data-block-check="${escapeHTML(block.id)}" data-occurrence-date="${date}" aria-label="${escapeHTML(block.title)} 완료 체크" ${occurrenceDone?'checked':''} ${isPhoneSchedule()&&!schedulePhoneEditMode?'disabled':''}><span class="block-progress">${progress.percent}%</span><span class="block-progress-track"><span class="block-progress-fill" style="display:block;width:${progress.percent}%"></span></span></div>`
+        ? `<div class="block-status"><input class="block-check" type="checkbox" data-block-check="${escapeHTML(block.id)}" data-occurrence-date="${date}" aria-label="${escapeHTML(block.title)} 완료 체크" ${occurrenceDone?'checked':''} ${isPhoneSchedule()&&!schedulePhoneEditMode?'disabled':''}></div>`
         : `<div class="block-status"><input class="block-check" type="checkbox" data-block-check="${escapeHTML(block.id)}" data-occurrence-date="${date}" aria-label="${escapeHTML(block.title)} 완료 체크" ${occurrenceDone?'checked':''} ${isPhoneSchedule()&&!schedulePhoneEditMode?'disabled':''}><span class="block-progress">${occurrenceDone?'완료':categoryLabel}</span></div>`;
       el.innerHTML=`
         <div class="block-title">${escapeHTML(block.title)}</div>
@@ -844,6 +845,16 @@ function renderScheduleSubjectOptions(selected=''){
 }
 
 /* 일정 색상 팔레트 */
+const SCHEDULE_COLOR_MIGRATION={
+  '#B49BEA':'#9D88D8','#A7C8F7':'#78A9E6','#AED7A7':'#82C183',
+  '#F2D273':'#E3C060','#E59D9A':'#DB8B83','#E88BB0':'#D97FA5',
+  '#A0A4E4':'#8591DC','#8DC9C3':'#75BDB5'
+};
+function getSchedulePaletteColor(color){
+  const normalized=String(color||'').toUpperCase();
+  return SCHEDULE_COLOR_MIGRATION[normalized]||color;
+}
+
 function scheduleBlockTextColor(color){
   const hex=String(color||'').replace('#','');
   if(!/^[0-9a-fA-F]{6}$/.test(hex))return '#f8f9ff';
@@ -980,7 +991,7 @@ function openScheduleModal(id=null,defaults={}){
   renderScheduleSubjectOptions($('scheduleSubject').value);
   const defaultColors={class:'#78A9E6',study:'#9D88D8',personal:'#D97FA5',other:'#75BDB5'};
   $('scheduleColor').value=/^#[0-9a-fA-F]{6}$/.test(block?.color||'')
-    ?block.color:(defaultColors[block?.type||'study']||'#9D88D8');
+    ?getSchedulePaletteColor(block.color):(defaultColors[block?.type||'study']||'#9D88D8');
   renderScheduleColorOptions($('scheduleColor').value);
 
   const defaultRepeat=defaults.date?false:true;
