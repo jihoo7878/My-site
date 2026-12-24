@@ -480,8 +480,8 @@ function renderSchedule(){
         ? `<div class="block-status"><input class="block-check" type="checkbox" data-block-check="${escapeHTML(block.id)}" data-occurrence-date="${date}" aria-label="${escapeHTML(block.title)} 완료 체크" ${occurrenceDone?'checked':''} ${isPhoneSchedule()&&!schedulePhoneEditMode?'disabled':''}></div>`
         : `<div class="block-status"><input class="block-check" type="checkbox" data-block-check="${escapeHTML(block.id)}" data-occurrence-date="${date}" aria-label="${escapeHTML(block.title)} 완료 체크" ${occurrenceDone?'checked':''} ${isPhoneSchedule()&&!schedulePhoneEditMode?'disabled':''}><span class="block-progress">${occurrenceDone?'완료':categoryLabel}</span></div>`;
       el.innerHTML=`
-        <div class="block-title">${escapeHTML(block.title)}</div>
         ${block.subject?'<div class="schedule-block-subject">'+escapeHTML(block.subject)+'</div>':''}
+        <div class="block-title">${escapeHTML(block.title)}</div>
         <div class="block-time">${timeText(block.start)}–${timeText(block.end)}</div>
         ${block.repeat?'<div class="block-repeat">↻ 매주 반복</div>':''}
         ${statusMarkup}
@@ -602,11 +602,12 @@ function renderSelection(){
 function copyScheduleBlock(block){
   clipboardBlock={
     title:block.title,
+    subject:block.subject||'',
     start:block.start,
     end:block.end,
     type:block.type,
     color:block.color,
-    repeat:block.repeat
+    repeat:!!block.repeat
   };
 
   $('pasteEventBtn').disabled=false;
@@ -636,16 +637,19 @@ function pasteScheduleBlock(){
 
   const day=new Date(date+'T12:00:00').getDay();
 
+  const repeat=!!source.repeat;
   const copy={
     id:uid(),
     title:source.title,
-    date,
+    subject:source.subject||'',
+    date:repeat?null:date,
     day,
     start,
     end,
-    repeat:false,
+    repeat,
     type:source.type||'study',
-    color:source.color||''
+    color:source.color||'',
+    doneDates:{}
   };
 
   data.scheduleBlocks.push(copy);
