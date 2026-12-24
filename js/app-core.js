@@ -718,7 +718,7 @@ function renderScheduleSubjectOptions(selected=''){
   if(!container)return;
   const base=['국어','수학','영어','한국사','사회','과학','제2외국어'];
   const excluded=new Set(['선택안함','독서와작문','미적분1','영어2','화학반응의세계','역학과에너지','행성우주과학','고급대수']);
-  const normalize=subject=>String(subject||'').replace(/\\s+/g,'').toLowerCase();
+  const normalize=subject=>String(subject||'').replace(/\s+/g,'').toLowerCase();
   const custom=(data.todoCategories||[])
     .filter(category=>category.type==='subject')
     .map(category=>String(category.name||'').trim())
