@@ -2238,19 +2238,24 @@ button.mini:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:no
   color:#fff!important;padding:1px 5px;
 }
 .schedule-block .block-check{
-  appearance:none;-webkit-appearance:none;
+  appearance:none!important;-webkit-appearance:none!important;
   display:grid;place-items:center;
   width:16px;height:16px;min-width:16px;
-  margin:0;border:1.5px solid rgba(255,255,255,.85);
-  border-radius:5px;background:transparent;
+  margin:0;padding:0;border:1.5px solid rgba(255,255,255,.85);
+  border-radius:5px;background:transparent!important;
+  background-image:none!important;box-shadow:none!important;
   accent-color:transparent;cursor:pointer;
 }
 .schedule-block .block-check:checked{
-  background:rgba(255,255,255,.34);
-  border-color:rgba(255,255,255,.95);
+  background:rgba(255,255,255,.88)!important;
+  border-color:rgba(255,255,255,.96);
 }
 .schedule-block .block-check:checked::after{
-  content:'✓';color:#fff;font-size:11px;font-weight:800;line-height:1;
+  content:'✓';
+  display:block;width:auto;height:auto;margin:0;padding:0;
+  border:0!important;transform:none!important;
+  color:#35415a;font-family:Arial,sans-serif;
+  font-size:11px;font-weight:800;line-height:1;
 }
 .schedule-block .block-check:focus-visible{
   outline:2px solid rgba(255,255,255,.8);outline-offset:2px;
