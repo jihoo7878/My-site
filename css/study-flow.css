@@ -2273,3 +2273,18 @@ button.mini:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:no
   display:inline-grid;place-items:center;font-size:19px;line-height:1;
 }
 .schedule-history-button:disabled{opacity:.32}
+
+
+/* Keep the hourly grid visible across colored schedule cards. */
+.schedule-block{
+  background-image:repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(var(--schedule-hour-height) - 1px),
+    rgba(255,255,255,.16) calc(var(--schedule-hour-height) - 1px),
+    rgba(255,255,255,.16) var(--schedule-hour-height)
+  )!important;
+  background-repeat:repeat-y!important;
+  background-size:100% var(--schedule-hour-height)!important;
+  background-position:0 calc(var(--schedule-first-hour-line) - var(--schedule-hour-height))!important;
+}

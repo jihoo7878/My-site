@@ -541,6 +541,10 @@ function renderSchedule(){
       el.dataset.id=block.id;
       el.style.top=visible.top+'px';
       el.style.height=visible.height+'px';
+      const visibleStart=Math.max(block.start,viewStart);
+      const minutesToNextHour=60-(visibleStart%60);
+      el.style.setProperty('--schedule-hour-height',HOUR_HEIGHT+'px');
+      el.style.setProperty('--schedule-first-hour-line',(minutesToNextHour/60*HOUR_HEIGHT)+'px');
       if(/^#[0-9a-fA-F]{6}$/.test(block.color||'')){
         const paletteColor=getSchedulePaletteColor(block.color);
         const socialYellow=String(block.subject||'').trim()==='사회'||String(block.subject||'').trim()==='통합사회';
