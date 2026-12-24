@@ -1976,3 +1976,37 @@ button.mini:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:no
   .schedule-duration-input .field{width:52px;height:38px}
   .schedule-duration-summary{font-size:11px}
 }
+
+
+/* Removable custom swatches */
+.schedule-color-item{position:relative;display:inline-flex;width:25px;height:25px;flex:none}
+.schedule-color-remove{
+  position:absolute;right:-5px;top:-5px;z-index:2;width:14px;height:14px;padding:0;
+  border:1px solid #1a2030;border-radius:50%;background:#30384b;color:#fff;
+  font-size:11px;line-height:11px;display:grid;place-items:center;cursor:pointer;
+  opacity:0;transform:scale(.85);transition:opacity .14s,transform .14s;
+}
+.schedule-color-item:hover .schedule-color-remove,
+.schedule-color-item:focus-within .schedule-color-remove{opacity:1;transform:scale(1)}
+@media(hover:none){.schedule-color-remove{opacity:1;transform:scale(1)}}
+
+/* Duration presets and stepper replace the range slider */
+.schedule-duration-presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.schedule-duration-preset{
+  min-height:30px;padding:5px 10px;border:1px solid #30394e;border-radius:999px;
+  background:#151b28;color:var(--text);font-size:10px;font-weight:700;cursor:pointer;
+  transition:background .14s,border-color .14s,transform .14s;
+}
+.schedule-duration-preset:hover{transform:translateY(-1px);border-color:#e7c677}
+.schedule-duration-preset.active{border-color:#e7c677;background:#3a3428;color:#f1d487}
+.schedule-duration-stepper{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px}
+.schedule-duration-stepper>span{color:var(--muted);font-size:9px;text-align:center}
+.schedule-duration-stepper .mini{min-height:30px;padding:5px 8px;font-size:10px}
+.schedule-duration-legacy{display:block;margin-top:7px;color:#d5bd82;font-size:9px;line-height:1.4}
+.schedule-duration-legacy[hidden]{display:none}
+@media(max-width:460px){
+  .schedule-duration-presets{gap:5px}
+  .schedule-duration-preset{padding:5px 8px;font-size:9px}
+  .schedule-duration-stepper{gap:4px}
+  .schedule-duration-stepper .mini{padding:5px 6px}
+}

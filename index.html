@@ -403,12 +403,25 @@
     <div class="schedule-duration-field">
       <label class="muted">소요 시간</label>
       <div class="schedule-duration-values">
-        <label class="schedule-duration-input"><input class="field" id="scheduleDurationHours" type="number" min="0" max="24" step="1" value="1" aria-label="소요 시간 시간"><span>시간</span></label>
+        <label class="schedule-duration-input"><input class="field" id="scheduleDurationHours" type="number" min="0" max="6" step="1" value="1" aria-label="소요 시간 시간"><span>시간</span></label>
         <label class="schedule-duration-input"><input class="field" id="scheduleDurationMinutes" type="number" min="0" max="50" step="10" value="0" aria-label="소요 시간 분"><span>분</span></label>
         <span class="schedule-duration-summary" id="scheduleDurationText">1시간</span>
       </div>
-      <input class="schedule-duration-slider" id="scheduleDurationSlider" type="range" min="10" max="1440" step="10" value="60" aria-label="소요 시간 조절">
-      <div class="schedule-duration-hint"><span>10분 단위</span><span>최대 24시간</span></div>
+      <div class="schedule-duration-presets" role="group" aria-label="소요 시간 빠른 선택">
+        <button class="schedule-duration-preset" type="button" data-duration-minutes="30">30분</button>
+        <button class="schedule-duration-preset" type="button" data-duration-minutes="60">1시간</button>
+        <button class="schedule-duration-preset" type="button" data-duration-minutes="90">1시간 30분</button>
+        <button class="schedule-duration-preset" type="button" data-duration-minutes="120">2시간</button>
+        <button class="schedule-duration-preset" type="button" data-duration-minutes="180">3시간</button>
+        <button class="schedule-duration-preset" type="button" data-duration-minutes="240">4시간</button>
+        <button class="schedule-duration-preset" type="button" data-duration-minutes="360">6시간</button>
+      </div>
+      <div class="schedule-duration-stepper">
+        <button class="mini" id="scheduleDurationMinus" type="button" aria-label="소요 시간 10분 줄이기">− 10분</button>
+        <span>10분 단위 · 최대 6시간</span>
+        <button class="mini" id="scheduleDurationPlus" type="button" aria-label="소요 시간 10분 늘리기">＋ 10분</button>
+      </div>
+      <span class="schedule-duration-legacy" id="scheduleDurationLegacyNote" hidden>기존 6시간 초과 일정은 그대로 유지됩니다. 시간을 바꾸면 최대 6시간으로 설정됩니다.</span>
       <input id="scheduleStart" type="hidden" value="16:00">
     </div>
 

@@ -2,6 +2,8 @@ let viewedWeek=mondayOf(todayISO());
 let selectedBlockId=null;
 let selectedSlot=null;
 let scheduleSlotClickSuppressedUntil=0;
+let scheduleDurationOriginal=null;
+let scheduleDurationDirty=false;
 let clipboardBlock=null;
 let pasteTarget=null;
 let editingBlockId=null;
@@ -830,13 +832,18 @@ function renderScheduleColorOptions(selected='#b49bea'){
   if(!container)return;
   const preset=['#B49BEA','#A7C8F7','#AED7A7','#F2D273','#E59D9A','#E88BB0','#A0A4E4','#8DC9C3'];
   const custom=(Array.isArray(data.scheduleCustomColors)?data.scheduleCustomColors:[])
-    .filter(color=>/^#[0-9a-fA-F]{6}$/.test(color));
-  const colors=[...new Set([...preset,...custom,...(selected?[selected]:[])])]
-    .filter(color=>/^#[0-9a-fA-F]{6}$/.test(color));
+    .map(color=>String(color).toUpperCase())
+    .filter(color=>/^#[0-9A-F]{6}$/.test(color)&&!preset.includes(color));
+  const colors=[...new Set([...preset,...custom,...(selected?[String(selected).toUpperCase()]:[])])]
+    .filter(color=>/^#[0-9A-F]{6}$/.test(color));
   container.innerHTML=colors.map(color=>{
     const active=color.toLowerCase()===String(selected||'').toLowerCase();
-    return '<button class="schedule-color-swatch'+(active?' active':'')+'" type="button" data-schedule-color="'+color+'" style="--swatch-color:'+color+'" aria-label="색상 '+color+'" aria-pressed="'+active+'"></button>';
+    const removable=custom.includes(color);
+    return '<span class="schedule-color-item"><button class="schedule-color-swatch'+(active?' active':'')+'" type="button" data-schedule-color="'+color+'" style="--swatch-color:'+color+'" aria-label="색상 '+color+'" aria-pressed="'+active+'"></button>'+
+      (removable?'<button class="schedule-color-remove" type="button" data-remove-schedule-color="'+color+'" aria-label="사용자 색상 '+color+' 삭제" title="사용자 색상 삭제">×</button>':'')+
+      '</span>';
   }).join('');
+
   container.querySelectorAll('[data-schedule-color]').forEach(button=>{
     button.addEventListener('click',()=>{
       const color=button.dataset.scheduleColor;
@@ -844,44 +851,81 @@ function renderScheduleColorOptions(selected='#b49bea'){
       renderScheduleColorOptions(color);
     });
   });
+  container.querySelectorAll('[data-remove-schedule-color]').forEach(button=>{
+    button.addEventListener('click',()=>{
+      const color=button.dataset.removeScheduleColor.toLowerCase();
+      data.scheduleCustomColors=(Array.isArray(data.scheduleCustomColors)?data.scheduleCustomColors:[])
+        .filter(item=>String(item).toLowerCase()!==color);
+      let next=$('scheduleColor').value;
+      if(String(next).toLowerCase()===color){
+        next=preset[0];
+        $('scheduleColor').value=next;
+      }
+      renderScheduleColorOptions(next);
+      save();
+    });
+  });
 }
 
 $('scheduleColor').addEventListener('change',()=>{
-  const color=$('scheduleColor').value;
-  if(!/^#[0-9a-fA-F]{6}$/.test(color))return;
+  const color=$('scheduleColor').value.toUpperCase();
+  if(!/^#[0-9A-F]{6}$/.test(color))return;
+  const preset=['#B49BEA','#A7C8F7','#AED7A7','#F2D273','#E59D9A','#E88BB0','#A0A4E4','#8DC9C3'];
   const custom=Array.isArray(data.scheduleCustomColors)?data.scheduleCustomColors:[];
-  if(!custom.some(item=>String(item).toLowerCase()===color.toLowerCase())){
+  if(!preset.includes(color)&&!custom.some(item=>String(item).toUpperCase()===color)){
     custom.push(color);
     data.scheduleCustomColors=custom;
   }
+  $('scheduleColor').value=color;
   renderScheduleColorOptions(color);
   save();
 });
 
-/* 소요 시간 입력과 슬라이더를 함께 동기화합니다. */
-function setScheduleDuration(total){
-  const minutes=clamp(Math.round(Number(total)/10)*10,10,1440);
+/* 소요 시간 입력과 빠른 선택 버튼을 동기화합니다. */
+function setScheduleDuration(total,preserveExisting=false){
+  const max=preserveExisting?1440:360;
+  const minutes=clamp(Math.round(Number(total)/10)*10,10,max);
   const hours=Math.floor(minutes/60);
   const remainder=minutes%60;
   $('scheduleDurationHours').value=String(hours);
   $('scheduleDurationMinutes').value=String(remainder);
-  $('scheduleDurationSlider').value=String(minutes);
   $('scheduleDurationText').textContent=hours
     ?(remainder?`${hours}시간 ${remainder}분`:`${hours}시간`)
     :`${remainder}분`;
+  $('scheduleDurationLegacyNote').hidden=!(preserveExisting&&minutes>360);
+  document.querySelectorAll('[data-duration-minutes]').forEach(button=>{
+    button.classList.toggle('active',Number(button.dataset.durationMinutes)===minutes);
+  });
 }
 
 function syncScheduleDurationInputs(){
-  const hours=clamp(Number($('scheduleDurationHours').value)||0,0,24);
+  scheduleDurationDirty=true;
+  const hours=clamp(Number($('scheduleDurationHours').value)||0,0,6);
   const minutes=clamp(Math.round((Number($('scheduleDurationMinutes').value)||0)/10)*10,0,50);
-  setScheduleDuration(Math.min(1440,hours*60+minutes));
+  setScheduleDuration(Math.min(360,hours*60+minutes));
 }
 
 $('scheduleDurationHours').addEventListener('change',syncScheduleDurationInputs);
 $('scheduleDurationMinutes').addEventListener('change',syncScheduleDurationInputs);
-$('scheduleDurationSlider').addEventListener('input',event=>setScheduleDuration(event.target.value));
+document.querySelectorAll('[data-duration-minutes]').forEach(button=>{
+  button.addEventListener('click',()=>{
+    scheduleDurationDirty=true;
+    setScheduleDuration(Number(button.dataset.durationMinutes));
+  });
+});
+$('scheduleDurationMinus').addEventListener('click',()=>{
+  scheduleDurationDirty=true;
+  const current=Number($('scheduleDurationHours').value)*60+Number($('scheduleDurationMinutes').value);
+  setScheduleDuration(current-10);
+});
+$('scheduleDurationPlus').addEventListener('click',()=>{
+  scheduleDurationDirty=true;
+  const current=Number($('scheduleDurationHours').value)*60+Number($('scheduleDurationMinutes').value);
+  setScheduleDuration(current+10);
+});
 
 /* 일정 모달 */
+
 function openScheduleModal(id=null,defaults={}){
   editingBlockId=id;
 
@@ -897,8 +941,11 @@ function openScheduleModal(id=null,defaults={}){
 
   const start=block?.start??defaults.start??960;
   const end=block?.end??defaults.end??start+60;
+  const existingDuration=Math.max(10,end-start);
+  scheduleDurationOriginal=existingDuration>360?existingDuration:null;
+  scheduleDurationDirty=false;
   $('scheduleStart').value=timeText(start);
-  setScheduleDuration(Math.max(10,end-start));
+  setScheduleDuration(existingDuration,existingDuration>360);
 
   $('scheduleType').value=block?.type||'study';
   $('scheduleSubject').value=block?.subject||'';
@@ -937,7 +984,9 @@ $('cancelSchedule').onclick=closeScheduleModal;
 $('saveSchedule').onclick=()=>{
   const title=$('scheduleTitle').value.trim();
   const start=timeToMinutes($('scheduleStart').value);
-  const duration=Number($('scheduleDurationSlider').value);
+  const enteredDuration=Number($('scheduleDurationHours').value)*60+Number($('scheduleDurationMinutes').value);
+  const duration=scheduleDurationOriginal&&!scheduleDurationDirty
+    ?scheduleDurationOriginal:clamp(Math.round(enteredDuration/10)*10,10,360);
   const end=start+duration;
   const repeat=$('scheduleRepeat').value==='true';
   const day=Number($('scheduleDay').value);
