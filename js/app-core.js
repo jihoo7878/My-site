@@ -491,7 +491,12 @@ function renderSchedule(){
       el.style.top=visible.top+'px';
       el.style.height=visible.height+'px';
       if(/^#[0-9a-fA-F]{6}$/.test(block.color||'')){
-        el.style.setProperty('--schedule-subject-color',getSchedulePaletteColor(block.color));
+        const displayColor=getSchedulePaletteColor(block.color);
+        const cardColor=scheduleBlockBackgroundColor(displayColor);
+        el.style.backgroundColor=cardColor;
+        el.style.borderColor=cardColor+'99';
+        el.style.setProperty('color','#ffffff','important');
+        el.style.textShadow='0 1px 1px #10152288';
       }
 
       const progress=getBlockProgress(block,date);
