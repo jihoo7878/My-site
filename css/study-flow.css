@@ -2207,24 +2207,35 @@ button.mini:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:no
 }
 
 
-/* Crisp schedule typography and transparent completion checkboxes. */
-.schedule-block,
+/* Crisp, comfortably spaced schedule typography and transparent completion checkboxes. */
+.schedule-block{
+  padding:6px 8px;
+  -webkit-font-smoothing:antialiased;
+  letter-spacing:-0.01em;
+  text-shadow:none!important;
+  -webkit-text-stroke:0 transparent!important;
+}
 .schedule-block .block-title,
 .schedule-block .block-time,
 .schedule-block .block-repeat,
 .schedule-block .schedule-block-subject{
   -webkit-font-smoothing:antialiased;
   letter-spacing:-0.01em;
-  line-height:1.4;
   text-shadow:none!important;
   -webkit-text-stroke:0 transparent!important;
 }
-.schedule-block .block-title{font-size:15px!important;font-weight:700!important;color:#fff!important}
+.schedule-block .block-title{
+  font-size:13.5px!important;font-weight:700!important;
+  line-height:1.35!important;color:#fff!important;
+}
 .schedule-block .block-time,
-.schedule-block .block-repeat{font-size:13px!important;font-weight:500!important;color:#fff!important;opacity:1!important}
+.schedule-block .block-repeat{
+  font-size:11.5px!important;font-weight:500!important;
+  line-height:1.35!important;color:rgba(255,255,255,.9)!important;opacity:1!important;
+}
 .schedule-block .schedule-block-subject{
-  font-size:11.5px!important;font-weight:700!important;color:#fff!important;
-  padding:2px 7px;
+  font-size:10.5px!important;font-weight:700!important;line-height:1.3!important;
+  color:#fff!important;padding:1px 5px;
 }
 .schedule-block .block-check{
   appearance:none;-webkit-appearance:none;
@@ -2245,6 +2256,7 @@ button.mini:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:no
   outline:2px solid rgba(255,255,255,.8);outline-offset:2px;
 }
 @media(max-width:560px){
+  .phone-schedule-overview .schedule-block{padding:2px 2px}
   .phone-schedule-overview .schedule-block .block-title{font-size:8px!important;font-weight:700!important}
   .phone-schedule-overview .schedule-block .block-time,
   .phone-schedule-overview .schedule-block .block-repeat{font-size:7px!important;font-weight:500!important}
