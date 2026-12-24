@@ -491,12 +491,13 @@ function renderSchedule(){
       el.style.top=visible.top+'px';
       el.style.height=visible.height+'px';
       if(/^#[0-9a-fA-F]{6}$/.test(block.color||'')){
-        const displayColor=getSchedulePaletteColor(block.color);
+        const paletteColor=getSchedulePaletteColor(block.color);
+        const socialYellow=String(block.subject||'').trim()==='사회'||String(block.subject||'').trim()==='통합사회';
+        const displayColor=socialYellow&&paletteColor.toUpperCase()==='#E3C060'?'#F4A261':paletteColor;
         const cardColor=scheduleBlockBackgroundColor(displayColor);
         el.style.backgroundColor=cardColor;
         el.style.borderColor=cardColor+'99';
         el.style.setProperty('color','#ffffff','important');
-        el.style.textShadow='0 1px 1px #10152288';
       }
 
       const progress=getBlockProgress(block,date);

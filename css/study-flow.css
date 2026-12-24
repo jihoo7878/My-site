@@ -12,7 +12,7 @@ body{
   margin:0;
   background:radial-gradient(ellipse at 15% -10%,#27345855,transparent 42%),var(--bg);
   color:var(--text);
-  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  font-family:"Pretendard",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
   line-height:1.5;
 }
 button,input,select{font:inherit}
@@ -2204,4 +2204,49 @@ button.mini:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:no
   .weekly-task-copy span{font-size:7px}
   .weekly-task-delete{width:16px;height:16px;font-size:12px}
   .weekly-task-day-head strong{font-size:10px}
+}
+
+
+/* Crisp schedule typography and transparent completion checkboxes. */
+.schedule-block,
+.schedule-block .block-title,
+.schedule-block .block-time,
+.schedule-block .block-repeat,
+.schedule-block .schedule-block-subject{
+  -webkit-font-smoothing:antialiased;
+  letter-spacing:-0.01em;
+  line-height:1.4;
+  text-shadow:none!important;
+  -webkit-text-stroke:0 transparent!important;
+}
+.schedule-block .block-title{font-size:15px!important;font-weight:700!important;color:#fff!important}
+.schedule-block .block-time,
+.schedule-block .block-repeat{font-size:13px!important;font-weight:500!important;color:#fff!important;opacity:1!important}
+.schedule-block .schedule-block-subject{
+  font-size:11.5px!important;font-weight:700!important;color:#fff!important;
+  padding:2px 7px;
+}
+.schedule-block .block-check{
+  appearance:none;-webkit-appearance:none;
+  display:grid;place-items:center;
+  width:16px;height:16px;min-width:16px;
+  margin:0;border:1.5px solid rgba(255,255,255,.85);
+  border-radius:5px;background:transparent;
+  accent-color:transparent;cursor:pointer;
+}
+.schedule-block .block-check:checked{
+  background:rgba(255,255,255,.34);
+  border-color:rgba(255,255,255,.95);
+}
+.schedule-block .block-check:checked::after{
+  content:'✓';color:#fff;font-size:11px;font-weight:800;line-height:1;
+}
+.schedule-block .block-check:focus-visible{
+  outline:2px solid rgba(255,255,255,.8);outline-offset:2px;
+}
+@media(max-width:560px){
+  .phone-schedule-overview .schedule-block .block-title{font-size:8px!important;font-weight:700!important}
+  .phone-schedule-overview .schedule-block .block-time,
+  .phone-schedule-overview .schedule-block .block-repeat{font-size:7px!important;font-weight:500!important}
+  .phone-schedule-overview .schedule-block .schedule-block-subject{font-size:6.5px!important;padding:0 3px}
 }
