@@ -1274,23 +1274,12 @@ button.mini:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:no
 /* PHONE ONLY: compact seven-day screenshot overview + explicit edit mode */
 @media (max-width:560px) {
   .schedule-phone-mode-actions{
-    display:flex;flex-direction:column;align-items:stretch;
+    display:flex;justify-content:flex-end;align-items:center;
     gap:8px;margin:0 0 10px;
   }
   .schedule-phone-mode-actions .mini{
-    align-self:flex-end;min-width:104px;min-height:36px;font-size:12px;font-weight:800;
+    min-width:104px;min-height:36px;font-size:12px;font-weight:800;
   }
-  .schedule-phone-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
-  .schedule-phone-day{
-    min-width:0;min-height:42px;padding:4px 2px;border:1px solid #30394e;
-    border-radius:10px;background:#151b28;color:#aeb9d3;display:flex;
-    flex-direction:column;align-items:center;justify-content:center;gap:2px;
-  }
-  .schedule-phone-day span{font-size:10px;font-weight:700}
-  .schedule-phone-day strong{font-size:9px;color:var(--text)}
-  .schedule-phone-day.today{border-color:#586e9d}
-  .schedule-phone-day.active{background:#293957;border-color:#9aafff;color:#dce5ff;box-shadow:0 3px 10px #0003}
-  .schedule-phone-day.active strong{color:#fff}
   .phone-schedule-overview .schedule-top-actions,
   .phone-schedule-overview .schedule-settings,
   .phone-schedule-overview .schedule-help,
@@ -1312,30 +1301,31 @@ button.mini:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:no
   }
   .phone-schedule-overview .week-grid{
     width:100%!important;min-width:0!important;
-    grid-template-columns:52px minmax(0,1fr);
+    grid-template-columns:25px repeat(7,minmax(0,1fr));
   }
   .phone-schedule-overview .schedule-corner,
   .phone-schedule-overview .schedule-day-head{height:40px}
-  .phone-schedule-overview .schedule-day-head{font-size:10px;line-height:1.15}
-  .phone-schedule-overview .schedule-day-head strong{font-size:12px}
-  .phone-schedule-overview .time-label{font-size:9px}
-  .phone-schedule-overview .time-label span{padding:0 2px}
+  .phone-schedule-overview .schedule-day-head{font-size:8px;line-height:1}
+  .phone-schedule-overview .schedule-day-head strong{font-size:9px}
+  .phone-schedule-overview .time-label{font-size:7px}
+  .phone-schedule-overview .time-label span{padding:0 1px}
   .phone-schedule-overview .day-column{
     background-image:repeating-linear-gradient(
-      to bottom,transparent 0,transparent 23.4px,
-      #293246 23.4px,#293246 24.4px
+      to bottom,transparent 0,transparent 19.4px,
+      #293246 19.4px,#293246 20.4px
     );
   }
   .phone-schedule-overview .schedule-block{
-    left:3px;right:3px;padding:5px 7px;border-radius:9px;
-    font-size:10px;line-height:1.25;border-width:1px;
+    left:1px;right:1px;padding:2px 2px;border-radius:4px;
+    font-size:7.5px;line-height:1.12;border-width:1px;
     touch-action:pan-y;cursor:default;
   }
   .phone-schedule-overview .block-title{
-    font-size:11px;line-height:1.25;overflow-wrap:anywhere;
+    font-size:8px;line-height:1.15;overflow-wrap:anywhere;
   }
+  .phone-schedule-overview .schedule-block-subject{font-size:7px;line-height:1.1;margin-bottom:1px}
   .phone-schedule-overview .block-time,
-  .phone-schedule-overview .block-repeat{font-size:9px;margin-top:3px}
+  .phone-schedule-overview .block-repeat{font-size:6.5px;margin-top:1px}
   .phone-schedule-overview .block-status{display:none}
   .phone-schedule-overview .schedule-block::after{display:none}
   .phone-schedule-overview .schedule-block.selected{

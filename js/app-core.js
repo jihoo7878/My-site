@@ -128,28 +128,7 @@ function updatePhoneScheduleModeUI(){
   $('scheduleEditModeBtn').style.display=phone&&!schedulePhoneEditMode?'':'none';
   $('scheduleFinishEditBtn').style.display=phone&&schedulePhoneEditMode?'':'none';
 
-  const dayPicker=$('schedulePhoneDays');
-  if(dayPicker){
-    const dates=getWeekDates();
-    dayPicker.innerHTML=dates.map(date=>{
-      const d=new Date(date+'T12:00:00');
-      const day=DAY_NAMES[d.getDay()];
-      const active=date===focusedScheduleDate;
-      return `<button class="schedule-phone-day${active?' active':''}${date===todayISO()?' today':''}" type="button" data-phone-schedule-date="${date}" aria-pressed="${active}" aria-label="${date} 시간표 보기"><span>${day}</span><strong>${d.getMonth()+1}/${d.getDate()}</strong></button>`;
-    }).join('');
-    dayPicker.style.display=phone&&!schedulePhoneEditMode?'grid':'none';
-    dayPicker.querySelectorAll('[data-phone-schedule-date]').forEach(button=>{
-      button.addEventListener('click',()=>{
-        focusedScheduleDate=button.dataset.phoneScheduleDate;
-        selectedBlockId=null;
-        selectedSlot=null;
-        pasteTarget={date:focusedScheduleDate,start:960};
-        renderSchedule();
-      });
-    });
-  }
-
-  HOUR_HEIGHT=phone&&!schedulePhoneEditMode?24:32.4;
+  HOUR_HEIGHT=phone&&!schedulePhoneEditMode?20:32.4;
 }
 
 $('scheduleEditModeBtn').addEventListener('click',()=>{
@@ -326,8 +305,7 @@ function renderSchedule(){
   }
 
   updatePhoneScheduleModeUI();
-  const phonePreview=isPhoneSchedule()&&!schedulePhoneEditMode;
-  const dates=phonePreview?[focusedScheduleDate]:weekDates;
+  const dates=weekDates;
   const {start:viewStart,end:viewEnd}=getScheduleVisibleRange();
   const totalHeight=(viewEnd-viewStart)/HOUR*HOUR_HEIGHT;
 
