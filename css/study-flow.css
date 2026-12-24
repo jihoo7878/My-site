@@ -2028,3 +2028,19 @@ button.mini:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:no
   box-shadow:inset 0 0 0 1px #91a7ff33;color:#cbd5ff;
 }
 .schedule-repeat-option:focus-visible{outline:2px solid #b8c6ff;outline-offset:2px}
+
+
+/* Use the planner's cool lavender accent instead of yellow duration states */
+.schedule-duration-summary{color:#acbaff}
+.schedule-duration-preset:hover{border-color:#9aaaff}
+.schedule-duration-preset.active{
+  border-color:#93a6fa;background:#242d45;color:#d4dcff;
+}
+.schedule-duration-legacy{color:#b5c0f2}
+.schedule-day-head{transition:background .16s,border-color .16s}
+.schedule-day-head.is-focused{
+  background:#303b59!important;
+  border-bottom:3px solid #a8b7ff!important;
+  box-shadow:inset 0 0 0 1px #a8b7ff44;
+}
+.day-column.is-focused{background-color:#a6b5ff12!important}

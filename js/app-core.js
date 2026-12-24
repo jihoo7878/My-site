@@ -275,6 +275,9 @@ function renderSchedule(){
   const grid=$('scheduleGrid');
   const dates=getWeekDates();
   const today=todayISO();
+  if(!dates.includes(focusedScheduleDate)){
+    focusedScheduleDate=dates.includes(today)?today:dates[0];
+  }
 
   updatePhoneScheduleModeUI();
   const {start:viewStart,end:viewEnd}=getScheduleVisibleRange();
@@ -309,11 +312,20 @@ function renderSchedule(){
     `;
     const focusDay=()=>{
       focusedScheduleDate=date;
+      selectedBlockId=null;
+      selectedSlot=null;
+      pasteTarget={date,start:960};
       grid.querySelectorAll('.schedule-day-head,.day-column').forEach(cell=>{
         const active=cell.dataset.date===date;
         cell.classList.toggle('is-focused',active);
         if(cell.classList.contains('schedule-day-head'))cell.setAttribute('aria-pressed',String(active));
       });
+      const target=grid.querySelector('.day-column[data-date="'+date+'"]');
+      if(target){
+        const timeWidth=grid.querySelector('.time-column')?.offsetWidth||55;
+        $('scheduleScroll').scrollTo({left:Math.max(0,target.offsetLeft-timeWidth),behavior:'smooth'});
+      }
+      renderSelection();
     };
     head.addEventListener('click',focusDay);
     head.addEventListener('keydown',event=>{
@@ -382,6 +394,7 @@ function renderSchedule(){
         upEvent.preventDefault();
         scheduleSlotClickSuppressedUntil=performance.now()+450;
         selectedBlockId=null;
+        focusedScheduleDate=date;
         selectedSlot={date,start:latestStart,end:latestEnd};
         pasteTarget={date,start:latestStart};
         renderSchedule();
@@ -412,6 +425,7 @@ function renderSchedule(){
       if(start>=viewEnd)return;
 
       selectedBlockId=null;
+      focusedScheduleDate=date;
       selectedSlot={date,start,end:Math.min(viewEnd,start+60)};
       pasteTarget={date,start};
 
@@ -543,7 +557,9 @@ function renderSelection(){
     ? `${escapeHTML(block.title)} · ${timeText(block.start)}–${timeText(block.end)}${block.repeat?' · 매주 반복':''}`
     : selectedSlot
       ? `선택 위치: ${escapeHTML(selectedSlot.date)} · ${timeText(selectedSlot.start)}~${timeText(selectedSlot.end||selectedSlot.start+60)}`
-      : '일정을 선택하면 편집·복사·삭제할 수 있습니다.';
+      : focusedScheduleDate
+        ? `선택한 요일: ${escapeHTML(focusedScheduleDate)}`
+        : '일정을 선택하면 편집·복사·삭제할 수 있습니다.';
 
   area.innerHTML=`
     <span class="schedule-selected-info">${info}</span>
@@ -1042,7 +1058,7 @@ $('saveSchedule').onclick=()=>{
 
 /* 일정 추가 버튼 */
 $('addEventBtn').onclick=()=>{
-  const date=selectedSlot?.date||todayISO();
+  const date=selectedSlot?.date||focusedScheduleDate||todayISO();
   const start=selectedSlot?.start??960;
 
   openScheduleModal(null,{
