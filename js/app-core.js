@@ -767,6 +767,48 @@ function renderScheduleSubjectOptions(selected=''){
   });
 }
 
+/* 일정 색상 팔레트 */
+function renderScheduleColorOptions(selected='#b49bea'){
+  const container=$('scheduleColorOptions');
+  if(!container)return;
+  const preset=['#B49BEA','#A7C8F7','#AED7A7','#F2D273','#E59D9A','#E88BB0','#A0A4E4','#8DC9C3'];
+  const custom=(Array.isArray(data.scheduleCustomColors)?data.scheduleCustomColors:[])
+    .filter(color=>/^#[0-9a-fA-F]{6}$/.test(color));
+  const colors=[...new Set([...preset,...custom,...(selected?[selected]:[])])]
+    .filter(color=>/^#[0-9a-fA-F]{6}$/.test(color));
+  container.innerHTML=colors.map(color=>{
+    const active=color.toLowerCase()===String(selected||'').toLowerCase();
+    return '<button class="schedule-color-swatch'+(active?' active':'')+'" type="button" data-schedule-color="'+color+'" style="--swatch-color:'+color+'" aria-label="색상 '+color+'" aria-pressed="'+active+'"></button>';
+  }).join('');
+  container.querySelectorAll('[data-schedule-color]').forEach(button=>{
+    button.addEventListener('click',()=>{
+      const color=button.dataset.scheduleColor;
+      $('scheduleColor').value=color;
+      renderScheduleColorOptions(color);
+    });
+  });
+}
+
+$('addScheduleColor').addEventListener('click',()=>{
+  const picker=$('scheduleColor');
+  if(typeof picker.showPicker==='function'){
+    try{picker.showPicker();return;}catch{}
+  }
+  picker.click();
+});
+
+$('scheduleColor').addEventListener('change',()=>{
+  const color=$('scheduleColor').value;
+  if(!/^#[0-9a-fA-F]{6}$/.test(color))return;
+  const custom=Array.isArray(data.scheduleCustomColors)?data.scheduleCustomColors:[];
+  if(!custom.some(item=>String(item).toLowerCase()===color.toLowerCase())){
+    custom.push(color);
+    data.scheduleCustomColors=custom;
+  }
+  renderScheduleColorOptions(color);
+  save();
+});
+
 /* 일정 모달 */
 function openScheduleModal(id=null,defaults={}){
   editingBlockId=id;
@@ -792,9 +834,10 @@ function openScheduleModal(id=null,defaults={}){
   $('scheduleType').value=block?.type||'study';
   $('scheduleSubject').value=block?.subject||'';
   renderScheduleSubjectOptions($('scheduleSubject').value);
-  const defaultColors={class:'#354b7c',study:'#354b7c',personal:'#604777',other:'#356458'};
+  const defaultColors={class:'#A7C8F7',study:'#B49BEA',personal:'#E88BB0',other:'#8DC9C3'};
   $('scheduleColor').value=/^#[0-9a-fA-F]{6}$/.test(block?.color||'')
-    ?block.color:(defaultColors[block?.type||'study']||'#354b7c');
+    ?block.color:(defaultColors[block?.type||'study']||'#B49BEA');
+  renderScheduleColorOptions($('scheduleColor').value);
 
   const defaultRepeat=defaults.date?false:true;
 

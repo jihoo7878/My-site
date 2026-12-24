@@ -419,11 +419,12 @@
       <div class="schedule-subject-picker" id="scheduleSubjectOptions" role="group" aria-label="과목 선택"></div>
     </div>
 
-    <div style="margin-top:12px">
-      <label class="muted" for="scheduleColor">블록 색상</label>
-      <div style="display:flex;align-items:center;gap:10px;margin-top:6px">
-        <input class="field" id="scheduleColor" type="color" value="#354b7c" aria-label="일정 블록 색상" style="width:64px;height:42px;padding:4px;cursor:pointer">
-        <span class="muted" style="font-size:11px">시간표에서 표시할 색상을 선택하세요.</span>
+    <div class="schedule-color-field">
+      <label class="muted">색상</label>
+      <div class="schedule-color-row">
+        <div class="schedule-color-options" id="scheduleColorOptions" role="group" aria-label="일정 색상 선택"></div>
+        <button class="schedule-color-add" type="button" id="addScheduleColor" aria-label="새 색상 추가" title="새 색상 추가">+</button>
+        <input id="scheduleColor" class="schedule-color-native" type="color" value="#b49bea" aria-label="새 색상 선택">
       </div>
     </div>
 
