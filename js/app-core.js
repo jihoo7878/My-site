@@ -495,6 +495,8 @@ function renderSchedule(){
         target.doneDates=target.doneDates&&typeof target.doneDates==='object'?target.doneDates:{};
         if(blockCheck.checked)target.doneDates[occurrenceDate]=true;
         else delete target.doneDates[occurrenceDate];
+        (data.weeklyTasks||[]).filter(task=>task.scheduleBlockId===target.id&&task.date===occurrenceDate)
+          .forEach(task=>task.done=blockCheck.checked);
         save();
         toast(blockCheck.checked?'이 날짜의 일정을 완료로 표시했어요.':'이 날짜의 완료 표시를 해제했어요.');
       });
@@ -1197,6 +1199,137 @@ function renderDday(){
   button.setAttribute('aria-label',`${item.name}, ${$('ddayCount').textContent}, 날짜 수정`);
 }
 
+/* 주간 플래너 할 일: 기존 시간표 일정은 해당 날짜에 자동으로 함께 표시합니다. */
+function weeklyTasksForSelectedDate(){
+  const date=focusedScheduleDate||todayISO();
+  const scheduled=blocksForDate(date).map(block=>{
+    const linked=data.weeklyTasks.find(task=>task.scheduleBlockId===block.id&&task.date===date);
+    return {
+      key:linked?.id||`schedule-${block.id}-${date}`,
+      title:block.title,
+      subject:block.subject||'',
+      date,
+      start:block.start,
+      end:block.end,
+      done:!!block.doneDates?.[date],
+      blockId:block.id,
+      taskId:linked?.id||'',
+      scheduled:true,
+      removable:false
+    };
+  });
+  const activeBlockIds=new Set(scheduled.map(item=>item.blockId));
+  const standalone=(data.weeklyTasks||[])
+    .filter(task=>task.date===date&&(!task.scheduleBlockId||!activeBlockIds.has(task.scheduleBlockId)))
+    .map(task=>({
+      key:task.id,title:task.title,subject:task.subject||'',date,
+      start:Number.isFinite(Number(task.start))?Number(task.start):null,
+      end:Number.isFinite(Number(task.end))?Number(task.end):null,
+      done:!!task.done,blockId:'',taskId:task.id,
+      scheduled:false,removable:true
+    }));
+  return [...scheduled,...standalone].sort((a,b)=>(a.start??1441)-(b.start??1441));
+}
+
+function renderWeeklyTasks(){
+  const list=$('weeklyTaskList');
+  if(!list)return;
+  const date=focusedScheduleDate||todayISO();
+  const d=new Date(date+'T12:00:00');
+  $('weeklyTaskDate').textContent=`${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 ${DAY_NAMES[d.getDay()]}요일`;
+  const items=weeklyTasksForSelectedDate();
+  const done=items.filter(item=>item.done).length;
+  $('weeklyTaskCount').textContent=`${done} / ${items.length} 완료`;
+  list.innerHTML=items.length?items.map(item=>`
+    <div class="weekly-task-row ${item.done?'done':''}">
+      <input class="todo-check weekly-task-check" type="checkbox"
+        data-weekly-task-check="${escapeHTML(item.key)}"
+        data-weekly-task-block="${escapeHTML(item.blockId)}"
+        data-weekly-task-id="${escapeHTML(item.taskId)}"
+        ${item.done?'checked':''} aria-label="${escapeHTML(item.title)} 완료">
+      <div class="weekly-task-copy">
+        <strong>${escapeHTML(item.title)}</strong>
+        <span>${item.start!==null&&item.end!==null?`${timeText(item.start)}–${timeText(item.end)} · `:''}${item.subject?escapeHTML(item.subject)+' · ':''}${item.scheduled?'시간표 일정':'할 일'}</span>
+      </div>
+      ${item.removable?`<button class="weekly-task-delete" type="button" data-weekly-task-delete="${escapeHTML(item.taskId)}" aria-label="할 일 삭제">×</button>`:''}
+    </div>
+  `).join(''):'<div class="weekly-task-empty">이 날의 할 일이 없어요. 시간표에서 드래그해 시간을 고르거나 할 일을 추가해 보세요.</div>';
+
+  list.querySelectorAll('[data-weekly-task-check]').forEach(input=>{
+    input.addEventListener('change',()=>{
+      const blockId=input.dataset.weeklyTaskBlock;
+      const taskId=input.dataset.weeklyTaskId;
+      if(blockId){
+        const block=data.scheduleBlocks.find(item=>item.id===blockId);
+        if(block){
+          block.doneDates=block.doneDates&&typeof block.doneDates==='object'?block.doneDates:{};
+          if(input.checked)block.doneDates[date]=true;
+          else delete block.doneDates[date];
+        }
+      }
+      const task=(data.weeklyTasks||[]).find(item=>item.id===taskId);
+      if(task)task.done=input.checked;
+      save();
+    });
+  });
+  list.querySelectorAll('[data-weekly-task-delete]').forEach(button=>{
+    button.addEventListener('click',()=>{
+      const taskId=button.dataset.weeklyTaskDelete;
+      const task=data.weeklyTasks.find(item=>item.id===taskId);
+      if(!task||!confirm(`“${task.title}” 할 일을 삭제할까요?`))return;
+      data.weeklyTasks=data.weeklyTasks.filter(item=>item.id!==taskId);
+      save();
+    });
+  });
+}
+
+function openWeeklyTaskModal(){
+  const date=focusedScheduleDate||todayISO();
+  const selected=selectedSlot?.date===date?selectedSlot:null;
+  const start=selected?.start??960;
+  const end=selected?.end??Math.min(1440,start+60);
+  const subjectNames=[...new Set(['국어','수학','영어','한국사','사회','과학','제2외국어',...(data.todoCategories||[]).filter(item=>item.type==='subject').map(item=>String(item.name||'').trim()).filter(Boolean)])];
+  openModal('할 일 추가',`
+    <label class="muted" for="weeklyTaskTitleInput">할 일</label>
+    <input class="field" id="weeklyTaskTitleInput" maxlength="100" placeholder="예: 수학 문제 20개 풀기">
+    <label class="muted" for="weeklyTaskSubjectInput" style="display:block;margin-top:12px">과목</label>
+    <select class="field" id="weeklyTaskSubjectInput">
+      <option value="">선택 안 함</option>
+      ${subjectNames.map(subject=>`<option value="${escapeHTML(subject)}">${escapeHTML(subject)}</option>`).join('')}
+    </select>
+    <label class="weekly-task-place-option">
+      <input class="todo-check" type="checkbox" id="weeklyTaskPlaceInSchedule" ${selected?'checked':''}>
+      <span><strong>시간표에도 배치</strong><small>체크하면 선택한 시간표 구간에 일정으로 추가돼요.</small></span>
+    </label>
+    <p class="weekly-task-place-hint" id="weeklyTaskPlaceHint">${selected?`선택 구간 ${timeText(start)}–${timeText(end)}에 추가합니다.`:'시간표에서 먼저 드래그한 구간이 있으면 그 시간에 배치해요. 없으면 16:00부터 1시간으로 추가합니다.'}</p>
+    <p class="muted weekly-task-date-hint">${date}에 추가됩니다.</p>
+  `,()=>{
+    const title=$('weeklyTaskTitleInput').value.trim();
+    if(!title)return toast('할 일 내용을 입력해 주세요.');
+    const subject=$('weeklyTaskSubjectInput').value;
+    const placeInSchedule=$('weeklyTaskPlaceInSchedule').checked;
+    const task={id:uid(),title,date,subject,done:false,createdAt:new Date().toISOString()};
+    if(placeInSchedule){
+      const blockId=uid();
+      task.scheduleBlockId=blockId;
+      task.start=start;
+      task.end=end;
+      data.scheduleBlocks.push({
+        id:blockId,title,start,end,day:new Date(date+'T12:00:00').getDay(),
+        date,repeat:false,type:'study',subject,doneDates:{},color:'#9D88D8'
+      });
+      selectedBlockId=blockId;
+    }
+    data.weeklyTasks.push(task);
+    selectedSlot=null;
+    pasteTarget={date,start};
+    closeModal();
+    save();
+    toast(placeInSchedule?'할 일을 시간표와 함께 추가했어요.':'할 일을 추가했어요.');
+  });
+}
+$('addWeeklyTaskBtn').addEventListener('click',openWeeklyTaskModal);
+
 /* 대시보드 렌더링 */
 function render(){
   const today=todayISO();
@@ -1311,6 +1444,7 @@ function render(){
 
   renderCalendar();
   renderSchedule();
+  renderWeeklyTasks();
   renderTodo();
   renderGrades();
 }

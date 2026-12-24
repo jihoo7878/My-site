@@ -188,7 +188,21 @@
       <div class="week-grid" id="scheduleGrid"></div>
     </div>
 
-  </div></section>
+  </div>
+    <section class="card wide weekly-task-card" aria-labelledby="weeklyTaskHeading">
+      <div class="card-head weekly-task-card-head">
+        <div>
+          <h3 id="weeklyTaskHeading">선택한 날의 할 일</h3>
+          <p class="weekly-task-date" id="weeklyTaskDate"></p>
+        </div>
+        <div class="weekly-task-actions">
+          <span class="weekly-task-count" id="weeklyTaskCount"></span>
+          <button class="mini primary" id="addWeeklyTaskBtn" type="button">＋ 할 일 추가</button>
+        </div>
+      </div>
+      <div class="weekly-task-list" id="weeklyTaskList"></div>
+    </section>
+  </section>
 </div>
 <div class="page-view" data-page-view="learning">
   <div class="page-intro"><div class="eyebrow">MANAGE YOUR LEARNING</div><h2>학습 관리</h2><p>할 일과 인강 수강 진도를 관리하세요.</p></div>

@@ -71,6 +71,7 @@ function defaultData(){
     timerSubjects:['국어','수학','영어','사회','과학'],
     events:[],
     scheduleBlocks:[],
+    weeklyTasks:[],
     scheduleView:{
       start:DEFAULT_VIEW_START,
       end:DEFAULT_VIEW_END
@@ -134,6 +135,7 @@ function normalizeData(raw){
     },
     todoCategories:Array.isArray(d.todoCategories)?d.todoCategories:defaultTodoCategories(),
     todoItems:Array.isArray(d.todoItems)?d.todoItems:[],
+    weeklyTasks:Array.isArray(d.weeklyTasks)?d.weeklyTasks:[],
     todoRoutines:Array.isArray(d.todoRoutines)?d.todoRoutines:[],
     todoCelebratedDates:Array.isArray(d.todoCelebratedDates)?d.todoCelebratedDates:[],
     schoolTimetable:{

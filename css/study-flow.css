@@ -2083,3 +2083,45 @@ button.mini:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:no
   -webkit-text-stroke:0 transparent!important;
   text-shadow:0 1px 2px #17203388!important;
 }
+
+
+/* Weekly planner task list below the timetable */
+.weekly-task-card{border-radius:20px}
+.weekly-task-card-head{align-items:center;gap:12px}
+.weekly-task-card-head h3{margin:0}
+.weekly-task-date{margin:4px 0 0;color:var(--muted);font-size:10px}
+.weekly-task-actions{display:flex;align-items:center;gap:10px}
+.weekly-task-count{color:#aeb9d3;font-size:10px;font-weight:700}
+.weekly-task-list{display:grid;gap:8px}
+.weekly-task-row{
+  display:flex;align-items:center;gap:11px;min-width:0;
+  padding:11px 12px;border:1px solid #2d374d;border-radius:13px;
+  background:linear-gradient(135deg,#1b2231,#171d2a);
+}
+.weekly-task-row.done{opacity:.68}
+.weekly-task-copy{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.weekly-task-copy strong{font-size:12px;overflow-wrap:anywhere}
+.weekly-task-copy span{font-size:10px;color:#a5b1ca}
+.weekly-task-row.done .weekly-task-copy strong{text-decoration:line-through;color:#a0a9bb}
+.weekly-task-delete{
+  flex:none;width:28px;height:28px;border:1px solid #36415a;border-radius:9px;
+  background:#20283a;color:#bfc9dd;font-size:17px;line-height:1;cursor:pointer;
+}
+.weekly-task-delete:hover{background:#412b3b;border-color:#8a5069;color:#ffd5e2}
+.weekly-task-empty{
+  padding:20px 14px;border:1px dashed #35415a;border-radius:13px;
+  color:#909db8;text-align:center;font-size:11px;line-height:1.6;
+}
+.weekly-task-place-option{
+  display:flex;align-items:center;gap:10px;margin-top:14px;padding:11px 12px;
+  border:1px solid #30394e;border-radius:12px;background:#151b28;cursor:pointer;
+}
+.weekly-task-place-option>span{display:flex;flex-direction:column;gap:3px}
+.weekly-task-place-option strong{font-size:11px;color:var(--text)}
+.weekly-task-place-option small{font-size:9px;color:var(--muted)}
+.weekly-task-place-hint,.weekly-task-date-hint{margin:7px 0 0;font-size:10px;line-height:1.5}
+@media(max-width:560px){
+  .weekly-task-card-head{align-items:flex-start}
+  .weekly-task-actions{flex-direction:column;align-items:flex-end;gap:6px}
+  .weekly-task-row{padding:9px;gap:8px}
+}
