@@ -1814,7 +1814,8 @@ button.mini:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:no
 }
 
 
-/* Weekly planner refresh: rounded surfaces, responsive summary and quick day focus */
+
+/* Weekly planner visual polish and readable time labels */
 .page-view[data-page-view="weekly"] .card.wide{
   padding:clamp(16px,2vw,26px);
   border-radius:22px;
@@ -1837,34 +1838,8 @@ button.mini:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:no
 .week-nav .mini{min-width:36px;min-height:34px;border-radius:10px}
 .week-nav #thisWeek{padding-inline:13px}
 .week-label{font-size:13px;min-width:190px;letter-spacing:.01em}
-.schedule-overview{display:grid;gap:12px;margin:4px 0 16px}
-.schedule-kpi-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.schedule-kpi{
-  min-width:0;padding:14px 16px;border:1px solid #30394e;border-radius:16px;
-  background:linear-gradient(135deg,#20283a,#1a2130);
-  display:flex;flex-direction:column;gap:5px;
-}
-.schedule-kpi-label{font-size:10px;color:#aeb9d3;font-weight:700}
-.schedule-kpi>strong{font-size:22px;line-height:1.15;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-.schedule-kpi>strong small{font-size:11px;color:#aeb9d3;letter-spacing:0}
-.schedule-kpi-note{font-size:10px;color:#8490aa}
-.schedule-kpi-track{height:5px;overflow:hidden;border-radius:8px;background:#343e53;margin:3px 0 0}
-.schedule-kpi-track i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#94a8ff,#86d6bd);transition:width .25s}
-.schedule-week-strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
-.schedule-day-chip{
-  min-width:0;padding:10px 8px;border:1px solid #2b354b;border-radius:14px;
-  color:var(--text);background:#151b28;text-align:left;cursor:pointer;
-  display:flex;flex-direction:column;gap:3px;transition:transform .16s,border-color .16s,background .16s,box-shadow .16s;
-}
-.schedule-day-chip:hover{transform:translateY(-1px);border-color:#788ddc;background:#202940}
-.schedule-day-chip>span{font-size:9px;color:#9eabc7;font-weight:750}
-.schedule-day-chip>strong{font-size:15px;letter-spacing:-.02em}
-.schedule-day-chip>small{font-size:9px;color:#8490aa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.schedule-day-chip.is-today>span{color:#a9bcff}
-.schedule-day-chip.is-focused{border-color:#91a7ff;background:linear-gradient(145deg,#273350,#202940);box-shadow:0 0 0 2px #91a7ff20}
-.schedule-day-head{border-radius:0;background:#1c2433}
-.schedule-day-head.is-focused{background:#283652;border-bottom:2px solid #91a7ff}
-.day-column.is-focused{background-color:#91a7ff0a}
+.schedule-day-head{cursor:pointer;user-select:none;-webkit-user-select:none}
+.schedule-day-head:focus-visible{outline:2px solid #91a7ff;outline-offset:-3px;z-index:7}
 .schedule-scroll{border-radius:16px;background:#121824;border-color:#30394e}
 .schedule-block{border-radius:10px;padding:5px 6px;box-shadow:0 5px 14px #05091430;transition:box-shadow .16s,filter .16s}
 .schedule-block:hover{filter:brightness(1.1);box-shadow:0 7px 18px #05091455}
@@ -1873,68 +1848,28 @@ button.mini:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:no
 .schedule-help{margin:0 0 10px;padding-left:2px;font-size:10px}
 .schedule-phone-mode-actions .mini{border-radius:10px}
 
-@media(max-width:700px){
-  .page-view[data-page-view="weekly"] .card.wide{padding:15px;border-radius:18px}
-  .schedule-kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-  .schedule-kpi{padding:11px 9px;border-radius:13px}
-  .schedule-kpi>strong{font-size:17px}
-  .schedule-kpi>strong small{font-size:9px}
-  .schedule-kpi-label,.schedule-kpi-note{font-size:8px}
-  .schedule-week-strip{gap:5px}
-  .schedule-day-chip{padding:8px 5px;border-radius:11px}
-  .schedule-day-chip>strong{font-size:12px}
-  .schedule-day-chip>span,.schedule-day-chip>small{font-size:8px}
-}
-@media(max-width:420px){
-  .schedule-kpi-grid{grid-template-columns:1fr 1fr}
-  .schedule-kpi-progress{grid-column:1 / -1}
-  .schedule-day-chip{padding:7px 3px}
-  .schedule-day-chip>small{font-size:7px}
-  .week-label{min-width:0;font-size:10px}
-}
-
-
-/* Readable time axis and larger schedule card typography */
-#scheduleGrid.week-grid{
-  grid-template-columns:66px repeat(7,minmax(0,1fr))!important;
-}
+/* Keep the first label below the top clipping edge; align the whole axis consistently. */
+#scheduleGrid.week-grid{grid-template-columns:76px repeat(7,minmax(0,1fr))!important}
 #scheduleGrid .time-label{
-  box-sizing:border-box;
-  padding-right:8px;
-  text-align:right;
-  font-size:10px;
-  line-height:1;
+  box-sizing:border-box;display:flex;justify-content:flex-end;align-items:flex-start;
+  padding:0 8px 0 2px;overflow:visible;text-align:right;font-size:10px;line-height:1;
   font-variant-numeric:tabular-nums;
 }
 #scheduleGrid .time-label span{
-  display:inline-block;
-  top:-5px;
-  padding:1px 4px;
-  border-radius:5px;
-  white-space:nowrap;
+  position:relative;top:-5px;display:inline-flex;justify-content:center;min-width:38px;
+  padding:2px 4px;border-radius:5px;white-space:nowrap;
 }
-#scheduleGrid .schedule-day-head{
-  cursor:pointer;
-  user-select:none;
-  -webkit-user-select:none;
-}
-#scheduleGrid .schedule-day-head:hover{background:#27324a}
-#scheduleGrid .schedule-day-head:focus-visible{
-  outline:2px solid #91a7ff;
-  outline-offset:-3px;
-  z-index:7;
-}
-#scheduleGrid .schedule-block .block-title{
-  font-size:11px;
-  line-height:1.25;
-}
+#scheduleGrid .time-column .time-label:first-child span{top:2px}
+#scheduleGrid .schedule-block .block-title{font-size:11px;line-height:1.25}
 #scheduleGrid .schedule-block .block-time,
-#scheduleGrid .schedule-block .block-repeat{
-  font-size:9.5px;
-  line-height:1.2;
+#scheduleGrid .schedule-block .block-repeat{font-size:9.5px;line-height:1.2}
+
+@media(max-width:700px){
+  .page-view[data-page-view="weekly"] .card.wide{padding:15px;border-radius:18px}
 }
 @media(max-width:560px){
-  #scheduleGrid.week-grid{grid-template-columns:42px repeat(7,minmax(0,1fr))!important}
-  #scheduleGrid .time-label{padding-right:4px;font-size:8px}
+  #scheduleGrid.week-grid{grid-template-columns:54px repeat(7,minmax(0,1fr))!important}
+  #scheduleGrid .time-label{padding-right:5px;font-size:8px}
+  #scheduleGrid .time-label span{min-width:33px}
   #scheduleGrid .schedule-block .block-title{font-size:7.5px}
 }

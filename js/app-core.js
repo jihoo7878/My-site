@@ -166,47 +166,7 @@ function getBlockVisibleRange(block){
   };
 }
 
-/* 주간 시간표 요약: 일정 데이터에서 주간 지표만 계산합니다. */
 let focusedScheduleDate=todayISO();
-
-function renderScheduleOverview(dates){
-  const mount=$('scheduleOverview');
-  if(!mount)return;
-
-  const days=dates.map(date=>{
-    const items=blocksForDate(date);
-    const planned=items.reduce((sum,item)=>sum+Math.max(0,Number(item.end)-Number(item.start)),0);
-    const completed=items.filter(item=>!!item.doneDates?.[date]).length;
-    return {date,items,planned,completed};
-  });
-  const totalMinutes=days.reduce((sum,day)=>sum+day.planned,0);
-  const totalItems=days.reduce((sum,day)=>sum+day.items.length,0);
-  const completedItems=days.reduce((sum,day)=>sum+day.completed,0);
-  const completion=totalItems?Math.round(completedItems/totalItems*100):0;
-  if(!days.some(day=>day.date===focusedScheduleDate)){
-    focusedScheduleDate=days.find(day=>day.date===todayISO())?.date||days[0]?.date||todayISO();
-  }
-
-  mount.innerHTML=`
-    <div class="schedule-kpi-grid">
-      <article class="schedule-kpi">
-        <span class="schedule-kpi-label">계획 시간</span>
-        <strong>${Math.floor(totalMinutes/60)}<small>시간</small> ${String(totalMinutes%60).padStart(2,'0')}<small>분</small></strong>
-        <span class="schedule-kpi-note">이번 주 일정 총합</span>
-      </article>
-      <article class="schedule-kpi">
-        <span class="schedule-kpi-label">등록한 일정</span>
-        <strong>${totalItems}<small>개</small></strong>
-        <span class="schedule-kpi-note">요일별 계획 개수</span>
-      </article>
-      <article class="schedule-kpi schedule-kpi-progress">
-        <span class="schedule-kpi-label">완료한 일정</span>
-        <strong>${completedItems}<small> / ${totalItems}개</small></strong>
-        <span class="schedule-kpi-track"><i style="width:${completion}%"></i></span>
-        <span class="schedule-kpi-note">${completion}% 완료</span>
-      </article>
-    </div>`;
-}
 
 /* 주간 시간표 그리기 */
 
@@ -324,7 +284,6 @@ function renderSchedule(){
   $('weekLabel').textContent=
     `${viewedWeek.replaceAll('-','.')} ~ ${dates[6].replaceAll('-','.')}`;
 
-  renderScheduleOverview(dates);
   grid.innerHTML='';
 
   const corner=document.createElement('div');
