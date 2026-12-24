@@ -1901,3 +1901,5 @@ button.mini:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:no
   .schedule-subject-chip{min-height:30px;padding:5px 10px;font-size:10px}
   .schedule-block-subject{font-size:6.5px;margin-top:1px;padding:0 3px}
 }
+
+.schedule-block.dragging{will-change:top,height;transform:translateZ(0)}

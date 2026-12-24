@@ -575,7 +575,7 @@ function pasteScheduleBlock(){
   toast('일정을 붙여넣었어요.');
 }
 
-/* 드래그 이동 및 길이 조절 */
+/* 드래그 이동 및 길이 조절: 포인터 입력은 프레임 단위로 처리하고 5분 단위로 스냅 */
 function beginBlockGesture(e,block,mode,element){
   if(e.button!==undefined&&e.button!==0)return;
 
@@ -586,85 +586,72 @@ function beginBlockGesture(e,block,mode,element){
   const initialStart=block.start;
   const initialEnd=block.end;
   const initialDate=element.parentElement.dataset.date;
+  const columns=mode==='move'
+    ?[...document.querySelectorAll('.day-column')].map(col=>({col,rect:col.getBoundingClientRect()}))
+    :[];
 
   let currentStart=initialStart;
   let currentEnd=initialEnd;
   let currentDate=initialDate;
   let moved=false;
+  let pendingEvent=null;
+  let dragFrame=0;
 
   element.classList.add('dragging');
 
-  function onMove(ev){
+  function applyMove(ev){
+    if(!ev)return;
     const dy=ev.clientY-initialY;
 
     if(Math.abs(dy)>4)moved=true;
 
     if(mode==='resize'){
-      const delta=Math.round(
-        (dy/HOUR_HEIGHT*HOUR)/5
-      )*5;
-
-      currentEnd=clamp(
-        initialEnd+delta,
-        initialStart+5,
-        1440
-      );
-
-      element.style.height=
-        ((currentEnd-currentStart)/HOUR*HOUR_HEIGHT)+'px';
-
+      const delta=Math.round((dy/HOUR_HEIGHT*HOUR)/5)*5;
+      currentEnd=clamp(initialEnd+delta,initialStart+5,1440);
+      element.style.height=((currentEnd-currentStart)/HOUR*HOUR_HEIGHT)+'px';
     }else{
-      const delta=Math.round(dy/HOUR_HEIGHT)*HOUR;
+      const delta=Math.round((dy/HOUR_HEIGHT*HOUR)/5)*5;
       const duration=initialEnd-initialStart;
-
-      currentStart=clamp(
-        initialStart+delta,
-        0,
-        1440-duration
-      );
-
+      currentStart=clamp(initialStart+delta,0,1440-duration);
       currentEnd=currentStart+duration;
 
-      const columns=[...document.querySelectorAll('.day-column')];
-
-      const target=columns.find(col=>{
-        const r=col.getBoundingClientRect();
-        return ev.clientX>=r.left&&ev.clientX<=r.right;
-      });
-
+      const target=columns.find(({rect})=>ev.clientX>=rect.left&&ev.clientX<=rect.right)?.col;
       if(target){
         currentDate=target.dataset.date;
-
-        if(element.parentElement!==target){
-          target.appendChild(element);
-        }
+        if(element.parentElement!==target)target.appendChild(element);
       }
 
-      const visibleStart=Math.max(
-        currentStart,data.scheduleView.start
-      );
-
-      element.style.top=
-        ((visibleStart-data.scheduleView.start)/HOUR*HOUR_HEIGHT)+'px';
-
-      const visibleEnd=Math.min(
-        currentEnd,data.scheduleView.end
-      );
-
-      element.style.height=Math.max(
-        5,(visibleEnd-visibleStart)/HOUR*HOUR_HEIGHT
-      )+'px';
+      const visibleStart=Math.max(currentStart,data.scheduleView.start);
+      element.style.top=((visibleStart-data.scheduleView.start)/HOUR*HOUR_HEIGHT)+'px';
+      const visibleEnd=Math.min(currentEnd,data.scheduleView.end);
+      element.style.height=Math.max(5,(visibleEnd-visibleStart)/HOUR*HOUR_HEIGHT)+'px';
     }
 
     const time=element.querySelector('.block-time');
+    if(time)time.textContent=`${timeText(currentStart)}–${timeText(currentEnd)}`;
+  }
 
-    if(time){
-      time.textContent=
-        `${timeText(currentStart)}–${timeText(currentEnd)}`;
-    }
+  function onMove(ev){
+    pendingEvent=ev;
+    if(dragFrame)return;
+    dragFrame=requestAnimationFrame(()=>{
+      dragFrame=0;
+      const latest=pendingEvent;
+      pendingEvent=null;
+      applyMove(latest);
+    });
   }
 
   function onUp(){
+    if(dragFrame){
+      cancelAnimationFrame(dragFrame);
+      dragFrame=0;
+    }
+    if(pendingEvent){
+      applyMove(pendingEvent);
+      pendingEvent=null;
+    }
+
     window.removeEventListener('pointermove',onMove);
     window.removeEventListener('pointerup',onUp);
     window.removeEventListener('pointercancel',onUp);
@@ -673,30 +660,17 @@ function beginBlockGesture(e,block,mode,element){
 
     if(moved){
       const index=data.scheduleBlocks.findIndex(b=>b.id===block.id);
-
       if(index!==-1){
-        const updated={
-          ...data.scheduleBlocks[index],
-          start:currentStart,
-          end:currentEnd
-        };
-
+        const updated={...data.scheduleBlocks[index],start:currentStart,end:currentEnd};
         if(mode==='move'){
           const newDay=new Date(currentDate+'T12:00:00').getDay();
-
-          if(updated.repeat){
-            updated.day=newDay;
-          }else{
-            updated.date=currentDate;
-            updated.day=newDay;
-          }
+          if(updated.repeat)updated.day=newDay;
+          else{updated.date=currentDate;updated.day=newDay;}
         }
-
         data.scheduleBlocks[index]=updated;
         selectedBlockId=updated.id;
         selectedSlot=null;
         pasteTarget={date:currentDate,start:currentStart};
-
         save();
       }
     }else{
@@ -711,20 +685,23 @@ function beginBlockGesture(e,block,mode,element){
   window.addEventListener('pointerup',onUp);
   window.addEventListener('pointercancel',onUp);
 }
-
 /* 일정 과목 선택: 기본 과목과 사용자가 추가한 과목 카테고리를 버튼으로 제공합니다. */
 function renderScheduleSubjectOptions(selected=''){
   const container=$('scheduleSubjectOptions');
   if(!container)return;
   const base=['국어','수학','영어','한국사','사회','과학','제2외국어'];
   const excluded=new Set(['선택안함','독서와작문','미적분1','영어2','화학반응의세계','역학과에너지','행성우주과학','고급대수']);
-  const normalize=subject=>String(subject||'').replace(/\s+/g,'').toLowerCase();
+  const normalize=subject=>String(subject||'').replace(/Ⅰ/g,'1').replace(/Ⅱ/g,'2').replace(/[\\s|｜]/g,'').toLowerCase();
+  const isExcluded=subject=>{
+    const normalized=normalize(subject);
+    return excluded.has(normalized)||(/[|｜]/.test(subject)&&['미적분','영어'].includes(normalized));
+  };
   const custom=(data.todoCategories||[])
     .filter(category=>category.type==='subject')
     .map(category=>String(category.name||'').trim())
-    .filter(subject=>subject&&!excluded.has(normalize(subject)));
+    .filter(subject=>subject&&!isExcluded(subject));
   const subjects=[...new Set([...base,...custom])]
-    .filter(subject=>!excluded.has(normalize(subject)));
+    .filter(subject=>!isExcluded(subject));
   container.innerHTML=subjects.map(subject=>{
     const active=subject===selected;
     return `<button class="schedule-subject-chip${active?' active':''}" type="button" data-schedule-subject="${escapeHTML(subject)}" aria-pressed="${active}">${escapeHTML(subject)}</button>`;
