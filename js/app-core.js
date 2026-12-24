@@ -571,8 +571,8 @@ function renderSchedule(){
         const target=data.scheduleBlocks.find(b=>b.id===block.id);
         if(!target)return;
         const occurrenceDate=blockCheck.dataset.occurrenceDate;
-        target.doneDates=target.doneDates&&typeof target.doneDates==='object'?target.doneDates:{};
         recordScheduleHistory();
+        target.doneDates=target.doneDates&&typeof target.doneDates==='object'?target.doneDates:{};
         if(blockCheck.checked)target.doneDates[occurrenceDate]=true;
         else delete target.doneDates[occurrenceDate];
         (data.weeklyTasks||[]).filter(task=>task.scheduleBlockId===target.id&&task.date===occurrenceDate)
