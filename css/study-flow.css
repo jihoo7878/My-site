@@ -1903,3 +1903,10 @@ button.mini:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:no
 }
 
 .schedule-block.dragging{will-change:top,height;transform:translateZ(0)}
+
+.schedule-block-placeholder{
+  position:absolute;left:2px;right:2px;z-index:1;
+  border:1px dashed #a8b8ff88;border-radius:10px;
+  background:#91a7ff12;pointer-events:none;
+}
+.schedule-block.dragging{will-change:left,top,height;box-shadow:0 18px 42px #030611aa;filter:brightness(1.12)}

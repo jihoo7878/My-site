@@ -403,23 +403,15 @@
     <div class="form-row">
       <div style="flex:1">
         <label class="muted">시작 시간</label>
-        <input class="field" id="scheduleStart" type="time" step="300">
+        <input class="field" id="scheduleStart" type="time" step="600">
       </div>
       <div style="flex:1">
         <label class="muted">종료 시간</label>
-        <input class="field" id="scheduleEnd" type="time" step="300">
+        <input class="field" id="scheduleEnd" type="time" step="600">
       </div>
     </div>
 
-    <div style="margin-top:12px">
-      <label class="muted">일정 유형</label>
-      <select class="field" id="scheduleType">
-        <option value="class">수업</option>
-        <option value="study">인강 · 자습</option>
-        <option value="personal">개인 일정</option>
-        <option value="other">기타</option>
-      </select>
-    </div>
+    <input type="hidden" id="scheduleType" value="study">
 
     <div class="schedule-subject-field">
       <label class="muted">과목</label>

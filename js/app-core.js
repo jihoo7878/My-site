@@ -575,7 +575,7 @@ function pasteScheduleBlock(){
   toast('일정을 붙여넣었어요.');
 }
 
-/* 드래그 이동 및 길이 조절: 포인터 입력은 프레임 단위로 처리하고 5분 단위로 스냅 */
+/* 일정 드래그: 포인터를 따라 이동하고 놓을 때 10분 단위·요일 칸에 맞춥니다. */
 function beginBlockGesture(e,block,mode,element){
   if(e.button!==undefined&&e.button!==0)return;
 
@@ -587,6 +587,15 @@ function beginBlockGesture(e,block,mode,element){
   const initialStart=block.start;
   const initialEnd=block.end;
   const initialDate=element.parentElement.dataset.date;
+  const originalParent=element.parentElement;
+  const initialRect=element.getBoundingClientRect();
+  const pointerOffsetX=initialX-initialRect.left;
+  const pointerOffsetY=initialY-initialRect.top;
+  const originalStyle={
+    position:element.style.position,left:element.style.left,right:element.style.right,
+    top:element.style.top,width:element.style.width,height:element.style.height,
+    zIndex:element.style.zIndex,pointerEvents:element.style.pointerEvents
+  };
   const columns=mode==='move'
     ?[...document.querySelectorAll('.day-column')].map(col=>({col,rect:col.getBoundingClientRect()}))
     :[];
@@ -595,6 +604,8 @@ function beginBlockGesture(e,block,mode,element){
   let currentEnd=initialEnd;
   let currentDate=initialDate;
   let moved=false;
+  let floating=false;
+  let placeholder=null;
   let pendingEvent=null;
   let dragFrame=0;
 
@@ -604,29 +615,40 @@ function beginBlockGesture(e,block,mode,element){
     if(!ev)return;
     const dx=ev.clientX-initialX;
     const dy=ev.clientY-initialY;
-
     if(Math.abs(dx)>4||Math.abs(dy)>4)moved=true;
 
     if(mode==='resize'){
-      const delta=Math.round((dy/HOUR_HEIGHT*HOUR)/5)*5;
-      currentEnd=clamp(initialEnd+delta,initialStart+5,1440);
+      const delta=Math.round((dy/HOUR_HEIGHT*HOUR)/10)*10;
+      currentEnd=clamp(initialEnd+delta,initialStart+10,1440);
       element.style.height=((currentEnd-currentStart)/HOUR*HOUR_HEIGHT)+'px';
     }else{
-      const delta=Math.round((dy/HOUR_HEIGHT*HOUR)/5)*5;
+      const delta=Math.round((dy/HOUR_HEIGHT*HOUR)/10)*10;
       const duration=initialEnd-initialStart;
       currentStart=clamp(initialStart+delta,0,1440-duration);
       currentEnd=currentStart+duration;
 
       const target=columns.find(({rect})=>ev.clientX>=rect.left&&ev.clientX<=rect.right)?.col;
-      if(target){
-        currentDate=target.dataset.date;
-        if(element.parentElement!==target)target.appendChild(element);
-      }
+      if(target)currentDate=target.dataset.date;
 
-      const visibleStart=Math.max(currentStart,data.scheduleView.start);
-      element.style.top=((visibleStart-data.scheduleView.start)/HOUR*HOUR_HEIGHT)+'px';
-      const visibleEnd=Math.min(currentEnd,data.scheduleView.end);
-      element.style.height=Math.max(5,(visibleEnd-visibleStart)/HOUR*HOUR_HEIGHT)+'px';
+      if(moved&&!floating){
+        placeholder=document.createElement('div');
+        placeholder.className='schedule-block-placeholder';
+        placeholder.style.top=element.style.top;
+        placeholder.style.height=element.style.height;
+        originalParent.appendChild(placeholder);
+        document.body.appendChild(element);
+        element.style.position='fixed';
+        element.style.left=(ev.clientX-pointerOffsetX)+'px';
+        element.style.top=(ev.clientY-pointerOffsetY)+'px';
+        element.style.right='auto';
+        element.style.width=initialRect.width+'px';
+        element.style.zIndex='1000';
+        element.style.pointerEvents='none';
+        floating=true;
+      }else if(floating){
+        element.style.left=(ev.clientX-pointerOffsetX)+'px';
+        element.style.top=(ev.clientY-pointerOffsetY)+'px';
+      }
     }
 
     const time=element.querySelector('.block-time');
@@ -644,7 +666,23 @@ function beginBlockGesture(e,block,mode,element){
     });
   }
 
-  function onUp(){
+  function restoreFloatingElement(target){
+    if(!floating)return;
+    target.appendChild(element);
+    element.style.position=originalStyle.position;
+    element.style.left=originalStyle.left;
+    element.style.right=originalStyle.right;
+    element.style.width=originalStyle.width;
+    element.style.zIndex=originalStyle.zIndex;
+    element.style.pointerEvents=originalStyle.pointerEvents;
+    const visibleStart=Math.max(currentStart,data.scheduleView.start);
+    const visibleEnd=Math.min(currentEnd,data.scheduleView.end);
+    element.style.top=((visibleStart-data.scheduleView.start)/HOUR*HOUR_HEIGHT)+'px';
+    element.style.height=Math.max(5,(visibleEnd-visibleStart)/HOUR*HOUR_HEIGHT)+'px';
+    placeholder?.remove();
+  }
+
+  function onUp(ev){
     if(dragFrame){
       cancelAnimationFrame(dragFrame);
       dragFrame=0;
@@ -653,12 +691,20 @@ function beginBlockGesture(e,block,mode,element){
       applyMove(pendingEvent);
       pendingEvent=null;
     }
+    if(ev&&Number.isFinite(ev.clientX)&&Number.isFinite(ev.clientY))applyMove(ev);
 
     window.removeEventListener('pointermove',onMove);
     window.removeEventListener('pointerup',onUp);
     window.removeEventListener('pointercancel',onUp);
-
     element.classList.remove('dragging');
+
+    if(mode==='move'&&floating){
+      const target=columns.find(({rect})=>ev&&ev.clientX>=rect.left&&ev.clientX<=rect.right)?.col||originalParent;
+      currentDate=target.dataset.date||initialDate;
+      restoreFloatingElement(target);
+    }else if(mode==='move'&&placeholder){
+      placeholder.remove();
+    }
 
     if(moved){
       const index=data.scheduleBlocks.findIndex(b=>b.id===block.id);
