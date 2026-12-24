@@ -2138,7 +2138,7 @@ button.mini:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:no
   min-width:0;border-right:1px solid #30394e;
 }
 .weekly-task-gutter:nth-child(9),
-.weekly-task-day:nth-child(8){border-right:0}
+.weekly-task-day:last-child{border-right:0}
 .weekly-task-gutter-head,.weekly-task-day-head{
   min-height:48px;padding:7px 5px;border-bottom:1px solid #30394e;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
@@ -2160,7 +2160,7 @@ button.mini:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:no
 .weekly-task-copy span{font-size:8px;line-height:1.35;overflow-wrap:anywhere}
 .weekly-task-delete{width:19px;height:19px;font-size:14px;border-radius:6px}
 .weekly-task-empty{padding:9px 2px;border:0;background:transparent;font-size:9px}
-@media(max-width:700px){
+@media(max-width:560px){
   .weekly-task-board{grid-template-columns:54px repeat(7,minmax(0,1fr))}
   .weekly-task-day{padding:5px 3px;gap:5px}
   .weekly-task-row{padding:6px 3px;gap:4px}
