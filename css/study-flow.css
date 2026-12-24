@@ -2044,3 +2044,5 @@ button.mini:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:no
   box-shadow:inset 0 0 0 1px #a8b7ff44;
 }
 .day-column.is-focused{background-color:#a6b5ff12!important}
+
+.schedule-block-subject{color:inherit}

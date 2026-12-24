@@ -466,6 +466,7 @@ function renderSchedule(){
       if(/^#[0-9a-fA-F]{6}$/.test(block.color||'')){
         el.style.backgroundColor=block.color;
         el.style.borderColor=block.color+'99';
+        el.style.color=scheduleBlockTextColor(block.color);
       }
 
       const progress=getBlockProgress(block,date);
@@ -843,10 +844,21 @@ function renderScheduleSubjectOptions(selected=''){
 }
 
 /* 일정 색상 팔레트 */
-function renderScheduleColorOptions(selected='#b49bea'){
+function scheduleBlockTextColor(color){
+  const hex=String(color||'').replace('#','');
+  if(!/^[0-9a-fA-F]{6}$/.test(hex))return '#f8f9ff';
+  const channels=[0,2,4].map(index=>parseInt(hex.slice(index,index+2),16)/255)
+    .map(value=>value<=0.04045?value/12.92:((value+0.055)/1.055)**2.4);
+  const luminance=0.2126*channels[0]+0.7152*channels[1]+0.0722*channels[2];
+  const whiteContrast=1.05/(luminance+0.05);
+  const darkContrast=(luminance+0.05)/0.05;
+  return darkContrast>=whiteContrast?'#172033':'#f8f9ff';
+}
+
+function renderScheduleColorOptions(selected='#9D88D8'){
   const container=$('scheduleColorOptions');
   if(!container)return;
-  const preset=['#B49BEA','#A7C8F7','#AED7A7','#F2D273','#E59D9A','#E88BB0','#A0A4E4','#8DC9C3'];
+  const preset=['#9D88D8','#78A9E6','#82C183','#E3C060','#DB8B83','#D97FA5','#8591DC','#75BDB5'];
   const custom=(Array.isArray(data.scheduleCustomColors)?data.scheduleCustomColors:[])
     .map(color=>String(color).toUpperCase())
     .filter(color=>/^#[0-9A-F]{6}$/.test(color)&&!preset.includes(color));
@@ -886,7 +898,7 @@ function renderScheduleColorOptions(selected='#b49bea'){
 $('scheduleColor').addEventListener('change',()=>{
   const color=$('scheduleColor').value.toUpperCase();
   if(!/^#[0-9A-F]{6}$/.test(color))return;
-  const preset=['#B49BEA','#A7C8F7','#AED7A7','#F2D273','#E59D9A','#E88BB0','#A0A4E4','#8DC9C3'];
+  const preset=['#9D88D8','#78A9E6','#82C183','#E3C060','#DB8B83','#D97FA5','#8591DC','#75BDB5'];
   const custom=Array.isArray(data.scheduleCustomColors)?data.scheduleCustomColors:[];
   if(!preset.includes(color)&&!custom.some(item=>String(item).toUpperCase()===color)){
     custom.push(color);
@@ -966,9 +978,9 @@ function openScheduleModal(id=null,defaults={}){
   $('scheduleType').value=block?.type||'study';
   $('scheduleSubject').value=block?.subject||'';
   renderScheduleSubjectOptions($('scheduleSubject').value);
-  const defaultColors={class:'#A7C8F7',study:'#B49BEA',personal:'#E88BB0',other:'#8DC9C3'};
+  const defaultColors={class:'#78A9E6',study:'#9D88D8',personal:'#D97FA5',other:'#75BDB5'};
   $('scheduleColor').value=/^#[0-9a-fA-F]{6}$/.test(block?.color||'')
-    ?block.color:(defaultColors[block?.type||'study']||'#B49BEA');
+    ?block.color:(defaultColors[block?.type||'study']||'#9D88D8');
   renderScheduleColorOptions($('scheduleColor').value);
 
   const defaultRepeat=defaults.date?false:true;
