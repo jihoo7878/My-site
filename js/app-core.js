@@ -858,10 +858,7 @@ function getSchedulePaletteColor(color){
 }
 
 function scheduleBlockBackgroundColor(color){
-  const hex=String(color||'').replace('#','');
-  if(!/^[0-9a-fA-F]{6}$/.test(hex))return '#354b7c';
-  const channels=[0,2,4].map(index=>parseInt(hex.slice(index,index+2),16));
-  return '#'+channels.map(value=>Math.round(value*0.6).toString(16).padStart(2,'0')).join('');
+  return /^#[0-9a-fA-F]{6}$/.test(String(color||''))?color:'#354b7c';
 }
 
 function renderScheduleColorOptions(selected='#9D88D8'){
