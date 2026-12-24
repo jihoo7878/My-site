@@ -443,12 +443,13 @@
       </div>
     </div>
 
-    <div style="margin-top:12px">
+    <div class="schedule-repeat-field">
       <label class="muted">반복 설정</label>
-      <select class="field" id="scheduleRepeat">
-        <option value="true">매주 반복</option>
-        <option value="false">특정 날짜만</option>
-      </select>
+      <input type="hidden" id="scheduleRepeat" value="true">
+      <div class="schedule-repeat-options" id="scheduleRepeatOptions" role="group" aria-label="반복 설정">
+        <button class="schedule-repeat-option" type="button" data-schedule-repeat="true" aria-pressed="true">매주 반복</button>
+        <button class="schedule-repeat-option" type="button" data-schedule-repeat="false" aria-pressed="false">특정 날짜만</button>
+      </div>
     </div>
 
     <div id="scheduleDateWrap" style="display:none;margin-top:12px">

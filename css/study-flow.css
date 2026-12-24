@@ -2010,3 +2010,21 @@ button.mini:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:no
   .schedule-duration-stepper{gap:4px}
   .schedule-duration-stepper .mini{padding:5px 6px}
 }
+
+
+/* Button based repeat mode */
+.schedule-repeat-field{margin-top:13px}
+.schedule-repeat-field>label{display:block;margin-bottom:7px}
+.schedule-repeat-options{display:flex;gap:8px}
+.schedule-repeat-option{
+  flex:1;min-height:39px;padding:8px 12px;
+  border:1px solid #30394e;border-radius:12px;
+  background:#151b28;color:var(--text);font:inherit;font-size:11px;font-weight:700;
+  cursor:pointer;transition:background .16s,border-color .16s,box-shadow .16s,transform .16s;
+}
+.schedule-repeat-option:hover{transform:translateY(-1px);border-color:#8799df}
+.schedule-repeat-option.active{
+  border-color:#91a7ff;background:linear-gradient(135deg,#283652,#202940);
+  box-shadow:inset 0 0 0 1px #91a7ff33;color:#cbd5ff;
+}
+.schedule-repeat-option:focus-visible{outline:2px solid #b8c6ff;outline-offset:2px}

@@ -957,14 +957,9 @@ function openScheduleModal(id=null,defaults={}){
 
   const defaultRepeat=defaults.date?false:true;
 
-  $('scheduleRepeat').value=String(
-    block?.repeat??defaultRepeat
-  );
+  setScheduleRepeat(block?.repeat??defaultRepeat);
 
   $('scheduleDate').value=date;
-
-  $('scheduleDateWrap').style.display=
-    $('scheduleRepeat').value==='true'?'none':'block';
 
   $('scheduleModalBack').style.display='grid';
 }
@@ -974,9 +969,19 @@ function closeScheduleModal(){
   editingBlockId=null;
 }
 
-$('scheduleRepeat').addEventListener('change',()=>{
-  $('scheduleDateWrap').style.display=
-    $('scheduleRepeat').value==='true'?'none':'block';
+function setScheduleRepeat(value){
+  const repeat=String(value)==='true';
+  $('scheduleRepeat').value=String(repeat);
+  document.querySelectorAll('[data-schedule-repeat]').forEach(button=>{
+    const active=button.dataset.scheduleRepeat===String(repeat);
+    button.classList.toggle('active',active);
+    button.setAttribute('aria-pressed',String(active));
+  });
+  $('scheduleDateWrap').style.display=repeat?'none':'block';
+}
+
+document.querySelectorAll('[data-schedule-repeat]').forEach(button=>{
+  button.addEventListener('click',()=>setScheduleRepeat(button.dataset.scheduleRepeat));
 });
 
 $('cancelSchedule').onclick=closeScheduleModal;
