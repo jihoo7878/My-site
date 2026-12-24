@@ -1947,3 +1947,32 @@ button.mini:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:no
   .schedule-color-options{gap:6px}
   .schedule-color-swatch,.schedule-color-add{width:24px;height:24px}
 }
+
+
+/* Duration controls: compact numeric inputs with a 10-minute range slider */
+.schedule-duration-field{margin-top:13px}
+.schedule-duration-field>label{display:block;margin-bottom:7px}
+.schedule-duration-values{display:flex;align-items:center;gap:8px}
+.schedule-duration-input{display:flex;align-items:center;gap:6px}
+.schedule-duration-input .field{
+  width:62px;height:40px;padding:7px 8px;text-align:center;
+  font-size:15px;font-weight:750;font-variant-numeric:tabular-nums;
+}
+.schedule-duration-input>span{font-size:11px;color:var(--muted)}
+.schedule-duration-summary{margin-left:auto;font-size:12px;color:#e7c677;font-weight:800}
+.schedule-duration-slider{
+  display:block;width:100%;height:22px;margin:9px 0 1px;
+  accent-color:#e7c677;cursor:pointer;touch-action:pan-y;
+}
+.schedule-duration-hint{display:flex;justify-content:space-between;color:var(--muted);font-size:9px}
+.schedule-color-add{position:relative;overflow:hidden}
+.schedule-color-native{
+  position:absolute;inset:0;width:100%;height:100%;opacity:0;
+  border:0;padding:0;cursor:pointer;pointer-events:auto;
+}
+@media(max-width:460px){
+  .schedule-duration-values{gap:5px}
+  .schedule-duration-input{gap:4px}
+  .schedule-duration-input .field{width:52px;height:38px}
+  .schedule-duration-summary{font-size:11px}
+}

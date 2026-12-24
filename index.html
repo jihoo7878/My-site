@@ -400,15 +400,16 @@
       </select>
     </div>
 
-    <div class="form-row">
-      <div style="flex:1">
-        <label class="muted">시작 시간</label>
-        <input class="field" id="scheduleStart" type="time" step="600">
+    <div class="schedule-duration-field">
+      <label class="muted">소요 시간</label>
+      <div class="schedule-duration-values">
+        <label class="schedule-duration-input"><input class="field" id="scheduleDurationHours" type="number" min="0" max="24" step="1" value="1" aria-label="소요 시간 시간"><span>시간</span></label>
+        <label class="schedule-duration-input"><input class="field" id="scheduleDurationMinutes" type="number" min="0" max="50" step="10" value="0" aria-label="소요 시간 분"><span>분</span></label>
+        <span class="schedule-duration-summary" id="scheduleDurationText">1시간</span>
       </div>
-      <div style="flex:1">
-        <label class="muted">종료 시간</label>
-        <input class="field" id="scheduleEnd" type="time" step="600">
-      </div>
+      <input class="schedule-duration-slider" id="scheduleDurationSlider" type="range" min="10" max="1440" step="10" value="60" aria-label="소요 시간 조절">
+      <div class="schedule-duration-hint"><span>10분 단위</span><span>최대 24시간</span></div>
+      <input id="scheduleStart" type="hidden" value="16:00">
     </div>
 
     <input type="hidden" id="scheduleType" value="study">
@@ -423,8 +424,9 @@
       <label class="muted">색상</label>
       <div class="schedule-color-row">
         <div class="schedule-color-options" id="scheduleColorOptions" role="group" aria-label="일정 색상 선택"></div>
-        <button class="schedule-color-add" type="button" id="addScheduleColor" aria-label="새 색상 추가" title="새 색상 추가">+</button>
-        <input id="scheduleColor" class="schedule-color-native" type="color" value="#b49bea" aria-label="새 색상 선택">
+        <label class="schedule-color-add" title="새 색상 추가">+
+          <input id="scheduleColor" class="schedule-color-native" type="color" value="#b49bea" aria-label="새 색상 선택">
+        </label>
       </div>
     </div>
 

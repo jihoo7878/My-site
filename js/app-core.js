@@ -1,6 +1,7 @@
 let viewedWeek=mondayOf(todayISO());
 let selectedBlockId=null;
 let selectedSlot=null;
+let scheduleSlotClickSuppressedUntil=0;
 let clipboardBlock=null;
 let pasteTarget=null;
 let editingBlockId=null;
@@ -340,7 +341,63 @@ function renderSchedule(){
     col.dataset.date=date;
     col.style.height=totalHeight+'px';
 
+    col.addEventListener('pointerdown',event=>{
+      if(isPhoneSchedule()&&!schedulePhoneEditMode)return;
+      if(event.button!==undefined&&event.button!==0)return;
+      if(event.target.closest('.schedule-block'))return;
+      if(event.pointerType==='touch'&&!schedulePhoneEditMode)return;
+
+      const rect=col.getBoundingClientRect();
+      const minuteAt=clientY=>clamp(viewStart+((clientY-rect.top)/HOUR_HEIGHT)*60,viewStart,viewEnd);
+      const anchor=clamp(Math.round(minuteAt(event.clientY)/10)*10,viewStart,viewEnd-10);
+      let active=false;
+      let latestStart=anchor;
+      let latestEnd=anchor+10;
+      let marker=null;
+
+      const onSelectionMove=moveEvent=>{
+        const distance=Math.hypot(moveEvent.clientX-event.clientX,moveEvent.clientY-event.clientY);
+        if(!active&&distance<5)return;
+        active=true;
+        moveEvent.preventDefault();
+        const current=clamp(Math.round(minuteAt(moveEvent.clientY)/10)*10,viewStart,viewEnd);
+        latestStart=clamp(Math.min(anchor,current),viewStart,viewEnd-10);
+        latestEnd=clamp(Math.max(anchor,current),latestStart+10,viewEnd);
+        if(!marker){
+          marker=document.createElement('div');
+          marker.className='slot-selection';
+          col.appendChild(marker);
+        }
+        marker.style.top=((latestStart-viewStart)/HOUR*HOUR_HEIGHT)+'px';
+        marker.style.height=((latestEnd-latestStart)/HOUR*HOUR_HEIGHT)+'px';
+      };
+
+      const finishSelection=upEvent=>{
+        window.removeEventListener('pointermove',onSelectionMove);
+        window.removeEventListener('pointerup',finishSelection);
+        window.removeEventListener('pointercancel',cancelSelection);
+        if(!active){marker?.remove();return;}
+        upEvent.preventDefault();
+        scheduleSlotClickSuppressedUntil=performance.now()+450;
+        selectedBlockId=null;
+        selectedSlot={date,start:latestStart,end:latestEnd};
+        pasteTarget={date,start:latestStart};
+        renderSchedule();
+      };
+      const cancelSelection=()=>{
+        window.removeEventListener('pointermove',onSelectionMove);
+        window.removeEventListener('pointerup',finishSelection);
+        window.removeEventListener('pointercancel',cancelSelection);
+        marker?.remove();
+      };
+
+      window.addEventListener('pointermove',onSelectionMove,{passive:false});
+      window.addEventListener('pointerup',finishSelection);
+      window.addEventListener('pointercancel',cancelSelection);
+    });
+
     col.addEventListener('click',e=>{
+      if(performance.now()<scheduleSlotClickSuppressedUntil)return;
       if(isPhoneSchedule()&&!schedulePhoneEditMode)return;
       if(e.target.closest('.schedule-block'))return;
 
@@ -353,7 +410,7 @@ function renderSchedule(){
       if(start>=viewEnd)return;
 
       selectedBlockId=null;
-      selectedSlot={date,start};
+      selectedSlot={date,start,end:Math.min(viewEnd,start+60)};
       pasteTarget={date,start};
 
       renderSchedule();
@@ -363,9 +420,9 @@ function renderSchedule(){
       const selection=document.createElement('div');
       selection.className='slot-selection';
 
-      const selectionHeight=Math.min(
-        HOUR_HEIGHT,
-        (viewEnd-selectedSlot.start)/HOUR*HOUR_HEIGHT
+      const selectedEnd=Math.min(viewEnd,selectedSlot.end||selectedSlot.start+60);
+      const selectionHeight=Math.max(
+        0,(selectedEnd-selectedSlot.start)/HOUR*HOUR_HEIGHT
       );
 
       selection.style.top=
@@ -483,7 +540,7 @@ function renderSelection(){
   const info=block
     ? `${escapeHTML(block.title)} · ${timeText(block.start)}–${timeText(block.end)}${block.repeat?' · 매주 반복':''}`
     : selectedSlot
-      ? `선택 위치: ${escapeHTML(selectedSlot.date)} · ${timeText(selectedSlot.start)}~${timeText(selectedSlot.start+60)}`
+      ? `선택 위치: ${escapeHTML(selectedSlot.date)} · ${timeText(selectedSlot.start)}~${timeText(selectedSlot.end||selectedSlot.start+60)}`
       : '일정을 선택하면 편집·복사·삭제할 수 있습니다.';
 
   area.innerHTML=`
@@ -789,14 +846,6 @@ function renderScheduleColorOptions(selected='#b49bea'){
   });
 }
 
-$('addScheduleColor').addEventListener('click',()=>{
-  const picker=$('scheduleColor');
-  if(typeof picker.showPicker==='function'){
-    try{picker.showPicker();return;}catch{}
-  }
-  picker.click();
-});
-
 $('scheduleColor').addEventListener('change',()=>{
   const color=$('scheduleColor').value;
   if(!/^#[0-9a-fA-F]{6}$/.test(color))return;
@@ -808,6 +857,29 @@ $('scheduleColor').addEventListener('change',()=>{
   renderScheduleColorOptions(color);
   save();
 });
+
+/* 소요 시간 입력과 슬라이더를 함께 동기화합니다. */
+function setScheduleDuration(total){
+  const minutes=clamp(Math.round(Number(total)/10)*10,10,1440);
+  const hours=Math.floor(minutes/60);
+  const remainder=minutes%60;
+  $('scheduleDurationHours').value=String(hours);
+  $('scheduleDurationMinutes').value=String(remainder);
+  $('scheduleDurationSlider').value=String(minutes);
+  $('scheduleDurationText').textContent=hours
+    ?(remainder?`${hours}시간 ${remainder}분`:`${hours}시간`)
+    :`${remainder}분`;
+}
+
+function syncScheduleDurationInputs(){
+  const hours=clamp(Number($('scheduleDurationHours').value)||0,0,24);
+  const minutes=clamp(Math.round((Number($('scheduleDurationMinutes').value)||0)/10)*10,0,50);
+  setScheduleDuration(Math.min(1440,hours*60+minutes));
+}
+
+$('scheduleDurationHours').addEventListener('change',syncScheduleDurationInputs);
+$('scheduleDurationMinutes').addEventListener('change',syncScheduleDurationInputs);
+$('scheduleDurationSlider').addEventListener('input',event=>setScheduleDuration(event.target.value));
 
 /* 일정 모달 */
 function openScheduleModal(id=null,defaults={}){
@@ -823,13 +895,10 @@ function openScheduleModal(id=null,defaults={}){
   $('scheduleTitle').value=block?.title||'';
   $('scheduleDay').value=String(day);
 
-  $('scheduleStart').value=timeText(
-    block?.start??defaults.start??960
-  );
-
-  $('scheduleEnd').value=timeText(
-    block?.end??defaults.end??1020
-  );
+  const start=block?.start??defaults.start??960;
+  const end=block?.end??defaults.end??start+60;
+  $('scheduleStart').value=timeText(start);
+  setScheduleDuration(Math.max(10,end-start));
 
   $('scheduleType').value=block?.type||'study';
   $('scheduleSubject').value=block?.subject||'';
@@ -868,7 +937,8 @@ $('cancelSchedule').onclick=closeScheduleModal;
 $('saveSchedule').onclick=()=>{
   const title=$('scheduleTitle').value.trim();
   const start=timeToMinutes($('scheduleStart').value);
-  const end=timeToMinutes($('scheduleEnd').value);
+  const duration=Number($('scheduleDurationSlider').value);
+  const end=start+duration;
   const repeat=$('scheduleRepeat').value==='true';
   const day=Number($('scheduleDay').value);
   const date=$('scheduleDate').value;
@@ -877,7 +947,8 @@ $('saveSchedule').onclick=()=>{
   if(!Number.isFinite(start)||!Number.isFinite(end)){
     return toast('시작 시간과 종료 시간을 입력해 주세요.');
   }
-  if(end<=start)return toast('종료 시간은 시작 시간보다 늦어야 합니다.');
+  if(!Number.isFinite(duration)||duration<10)return toast('소요 시간을 10분 이상 설정해 주세요.');
+  if(end>1440)return toast('일정은 자정을 넘길 수 없어요. 소요 시간을 줄여 주세요.');
   if(!repeat&&!date)return toast('날짜를 선택해 주세요.');
 
   const block={
@@ -923,7 +994,8 @@ $('addEventBtn').onclick=()=>{
   openScheduleModal(null,{
     date,
     start,
-    end:Math.min(1440,start+60)
+    end:selectedSlot?.date===date&&selectedSlot?.end
+      ?selectedSlot.end:Math.min(1440,start+60)
   });
 };
 
