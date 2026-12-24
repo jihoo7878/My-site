@@ -403,6 +403,7 @@ function renderSchedule(){
         : `<div class="block-status"><input class="block-check" type="checkbox" data-block-check="${escapeHTML(block.id)}" data-occurrence-date="${date}" aria-label="${escapeHTML(block.title)} 완료 체크" ${occurrenceDone?'checked':''} ${isPhoneSchedule()&&!schedulePhoneEditMode?'disabled':''}><span class="block-progress">${occurrenceDone?'완료':categoryLabel}</span></div>`;
       el.innerHTML=`
         <div class="block-title">${escapeHTML(block.title)}</div>
+        ${block.subject?'<div class="schedule-block-subject">'+escapeHTML(block.subject)+'</div>':''}
         <div class="block-time">${timeText(block.start)}–${timeText(block.end)}</div>
         ${block.repeat?'<div class="block-repeat">↻ 매주 반복</div>':''}
         ${statusMarkup}
@@ -711,6 +712,34 @@ function beginBlockGesture(e,block,mode,element){
   window.addEventListener('pointercancel',onUp);
 }
 
+/* 일정 과목 선택: 기본 과목과 사용자가 추가한 과목 카테고리를 버튼으로 제공합니다. */
+function renderScheduleSubjectOptions(selected=''){
+  const container=$('scheduleSubjectOptions');
+  if(!container)return;
+  const base=['국어','수학','영어','한국사','사회','과학','제2외국어'];
+  const custom=(data.todoCategories||[])
+    .filter(category=>category.type==='subject')
+    .map(category=>String(category.name||'').trim())
+    .filter(Boolean);
+  const subjects=[...new Set([...base,...custom])];
+  const options=['',...subjects];
+  container.innerHTML=options.map(subject=>{
+    const active=subject===selected;
+    return `<button class="schedule-subject-chip${active?' active':''}" type="button" data-schedule-subject="${escapeHTML(subject)}" aria-pressed="${active}">${subject?escapeHTML(subject):'선택 안 함'}</button>`;
+  }).join('');
+  container.querySelectorAll('[data-schedule-subject]').forEach(button=>{
+    button.addEventListener('click',()=>{
+      const value=button.dataset.scheduleSubject||'';
+      $('scheduleSubject').value=value;
+      container.querySelectorAll('[data-schedule-subject]').forEach(option=>{
+        const active=(option.dataset.scheduleSubject||'')===value;
+        option.classList.toggle('active',active);
+        option.setAttribute('aria-pressed',String(active));
+      });
+    });
+  });
+}
+
 /* 일정 모달 */
 function openScheduleModal(id=null,defaults={}){
   editingBlockId=id;
@@ -734,6 +763,8 @@ function openScheduleModal(id=null,defaults={}){
   );
 
   $('scheduleType').value=block?.type||'study';
+  $('scheduleSubject').value=block?.subject||'';
+  renderScheduleSubjectOptions($('scheduleSubject').value);
   const defaultColors={class:'#354b7c',study:'#354b7c',personal:'#604777',other:'#356458'};
   $('scheduleColor').value=/^#[0-9a-fA-F]{6}$/.test(block?.color||'')
     ?block.color:(defaultColors[block?.type||'study']||'#354b7c');
@@ -788,6 +819,7 @@ $('saveSchedule').onclick=()=>{
     date:repeat?null:date,
     repeat,
     type:$('scheduleType').value,
+    subject:$('scheduleSubject').value||'',
     doneDates:editingBlockId?(data.scheduleBlocks.find(b=>b.id===editingBlockId)?.doneDates||{}):{},
     color:$('scheduleColor').value
   };

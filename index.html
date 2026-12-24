@@ -412,13 +412,19 @@
     </div>
 
     <div style="margin-top:12px">
-      <label class="muted">일정 종류</label>
+      <label class="muted">일정 유형</label>
       <select class="field" id="scheduleType">
         <option value="class">수업</option>
         <option value="study">인강 · 자습</option>
         <option value="personal">개인 일정</option>
         <option value="other">기타</option>
       </select>
+    </div>
+
+    <div class="schedule-subject-field">
+      <label class="muted">과목</label>
+      <input type="hidden" id="scheduleSubject" value="">
+      <div class="schedule-subject-picker" id="scheduleSubjectOptions" role="group" aria-label="과목 선택"></div>
     </div>
 
     <div style="margin-top:12px">

@@ -1873,3 +1873,31 @@ button.mini:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:no
   #scheduleGrid .time-label span{min-width:33px}
   #scheduleGrid .schedule-block .block-title{font-size:7.5px}
 }
+
+
+/* Button based subject picker in the schedule dialog */
+.schedule-subject-field{margin-top:14px}
+.schedule-subject-field>label{display:block;margin-bottom:7px}
+.schedule-subject-picker{display:flex;flex-wrap:wrap;gap:7px}
+.schedule-subject-chip{
+  min-height:34px;padding:6px 13px;border:1px solid #30394e;border-radius:999px;
+  background:#151b28;color:var(--text);font:inherit;font-size:11px;font-weight:700;
+  cursor:pointer;transition:background .16s,border-color .16s,transform .16s,box-shadow .16s;
+}
+.schedule-subject-chip:hover{transform:translateY(-1px);border-color:#91a7ff;background:#202940}
+.schedule-subject-chip.active{
+  border-color:#a7b7ff;background:linear-gradient(135deg,#a1b2ff,#8297f0);
+  color:#10172a;box-shadow:0 3px 10px #7189ed30;
+}
+.schedule-subject-chip:focus-visible{outline:2px solid #bdc9ff;outline-offset:2px}
+.schedule-block-subject{
+  display:inline-flex;align-items:center;width:max-content;max-width:100%;
+  margin-top:3px;padding:1px 5px;border:1px solid #ffffff20;border-radius:999px;
+  background:#ffffff12;color:#dce4ff;font-size:8px;font-weight:750;line-height:1.3;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+@media(max-width:560px){
+  .schedule-subject-picker{gap:5px}
+  .schedule-subject-chip{min-height:30px;padding:5px 10px;font-size:10px}
+  .schedule-block-subject{font-size:6.5px;margin-top:1px;padding:0 3px}
+}
