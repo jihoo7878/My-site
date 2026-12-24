@@ -2050,3 +2050,25 @@ button.mini:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:no
 .schedule-block.study .block-status .block-progress,
 .schedule-block.study .block-status .block-progress-track{display:none!important}
 .schedule-block-subject{color:inherit}
+
+
+/* Keep pastel fills while making white schedule text easier to read */
+.schedule-block .block-title,
+.schedule-block .block-time,
+.schedule-block .block-repeat,
+.schedule-block .block-status,
+.schedule-block-subject{
+  color:#fff!important;
+  opacity:1!important;
+  -webkit-text-stroke:.18px #263149;
+  text-shadow:0 1px 2px #172033cc,0 0 1px #172033cc;
+}
+.schedule-block .block-title{font-size:12px;font-weight:850;line-height:1.25}
+.schedule-block .block-time,
+.schedule-block .block-repeat{font-size:10px;line-height:1.25}
+.schedule-block-subject{font-size:8.5px}
+@media(max-width:560px){
+  .schedule-block .block-title{font-size:7.5px}
+  .schedule-block .block-time,.schedule-block .block-repeat{font-size:7px}
+  .schedule-block-subject{font-size:6.5px}
+}
