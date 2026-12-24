@@ -171,6 +171,33 @@ function getBlockVisibleRange(block){
 
 let focusedScheduleDate=todayISO();
 
+/* 현재 시각선을 오늘 날짜 열에 표시하고, 표시 범위가 바뀌면 위치를 갱신합니다. */
+function updateCurrentTimeIndicator(){
+  const today=todayISO();
+  const todayColumn=document.querySelector('.day-column[data-date="'+today+'"]');
+  document.querySelectorAll('.current-time-indicator').forEach(line=>{
+    if(line.parentElement!==todayColumn)line.remove();
+  });
+  if(!todayColumn)return;
+
+  const now=new Date();
+  const currentMinute=now.getHours()*60+now.getMinutes();
+  const {start,end}=getScheduleVisibleRange();
+  let line=todayColumn.querySelector('.current-time-indicator');
+  if(currentMinute<start||currentMinute>=end){
+    line?.remove();
+    return;
+  }
+  if(!line){
+    line=document.createElement('div');
+    line.className='current-time-indicator';
+    line.setAttribute('aria-hidden','true');
+    todayColumn.appendChild(line);
+  }
+  line.title='현재 시각 '+timeText(currentMinute);
+  line.style.top=((currentMinute-start)/HOUR*HOUR_HEIGHT)+'px';
+}
+
 /* 주간 시간표 그리기 */
 
 /* 시간표 영역: 가로 스와이프만 시간표를 이동시키고 세로 스와이프는 페이지에 맡김 */
@@ -553,9 +580,12 @@ function renderSchedule(){
   scroll.scrollLeft=previousLeft;
   scroll.scrollTop=previousTop;
 
+  updateCurrentTimeIndicator();
   renderSelection();
   if(typeof renderWeeklyTasks==='function')renderWeeklyTasks();
 }
+
+setInterval(updateCurrentTimeIndicator,30000);
 
 /* 선택 일정 및 선택 위치 표시 */
 function renderSelection(){

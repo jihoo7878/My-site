@@ -347,6 +347,16 @@ $('myPagePasswordBtn')?.addEventListener('click',async()=>{
   touch-action:pan-y;
 }
 .day-column.today{background-color:#8ba8ff08}
+.current-time-indicator{
+  position:absolute;left:0;right:0;height:2px;
+  background:#ff6878;z-index:4;pointer-events:none;
+  box-shadow:0 0 7px #ff6878aa;
+}
+.current-time-indicator::before{
+  content:'';position:absolute;left:-4px;top:-3px;
+  width:8px;height:8px;border-radius:50%;
+  background:#ff6878;box-shadow:0 0 0 2px #ff687833;
+}
 
 /* 선택한 시간 칸 */
 .slot-selection{
