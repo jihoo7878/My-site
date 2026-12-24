@@ -582,6 +582,7 @@ function beginBlockGesture(e,block,mode,element){
   e.preventDefault();
   e.stopPropagation();
 
+  const initialX=e.clientX;
   const initialY=e.clientY;
   const initialStart=block.start;
   const initialEnd=block.end;
@@ -601,9 +602,10 @@ function beginBlockGesture(e,block,mode,element){
 
   function applyMove(ev){
     if(!ev)return;
+    const dx=ev.clientX-initialX;
     const dy=ev.clientY-initialY;
 
-    if(Math.abs(dy)>4)moved=true;
+    if(Math.abs(dx)>4||Math.abs(dy)>4)moved=true;
 
     if(mode==='resize'){
       const delta=Math.round((dy/HOUR_HEIGHT*HOUR)/5)*5;
