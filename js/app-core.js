@@ -8,6 +8,8 @@ let clipboardBlock=null;
 let pasteTarget=null;
 let editingBlockId=null;
 let modalAction=null;
+let scheduleHistory={undo:[],redo:[],limit:30};
+let toastTimer=null;
 
 function save(){
   localStorage.setItem(KEY,JSON.stringify(data));
@@ -37,11 +39,60 @@ function sumLogs(start,end){
   return sumLogMinutes(data.logs,start,end);
 }
 
-function toast(t){
+function toast(t,duration=2100){
   const el=$('toast');
   el.textContent=t;
   el.classList.add('show');
-  setTimeout(()=>el.classList.remove('show'),2100);
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.classList.remove('show'),duration);
+}
+
+function scheduleHistorySnapshot(){
+  return JSON.stringify({
+    scheduleBlocks:data.scheduleBlocks,
+    weeklyTasks:Array.isArray(data.weeklyTasks)?data.weeklyTasks:[]
+  });
+}
+
+function updateScheduleHistoryButtons(){
+  const undo=$('undoScheduleBtn');
+  const redo=$('redoScheduleBtn');
+  if(undo)undo.disabled=scheduleHistory.undo.length===0;
+  if(redo)redo.disabled=scheduleHistory.redo.length===0;
+}
+
+function recordScheduleHistory(){
+  scheduleHistory.undo.push(scheduleHistorySnapshot());
+  if(scheduleHistory.undo.length>scheduleHistory.limit)scheduleHistory.undo.shift();
+  scheduleHistory.redo=[];
+  updateScheduleHistoryButtons();
+}
+
+function restoreScheduleHistory(snapshot){
+  const state=JSON.parse(snapshot);
+  data.scheduleBlocks=Array.isArray(state.scheduleBlocks)?state.scheduleBlocks:[];
+  data.weeklyTasks=Array.isArray(state.weeklyTasks)?state.weeklyTasks:[];
+  selectedBlockId=null;
+  selectedSlot=null;
+  pasteTarget=null;
+  save();
+  updateScheduleHistoryButtons();
+}
+
+function undoScheduleChange(){
+  if(!scheduleHistory.undo.length)return;
+  scheduleHistory.redo.push(scheduleHistorySnapshot());
+  if(scheduleHistory.redo.length>scheduleHistory.limit)scheduleHistory.redo.shift();
+  restoreScheduleHistory(scheduleHistory.undo.pop());
+  toast('실행 취소되었습니다',1500);
+}
+
+function redoScheduleChange(){
+  if(!scheduleHistory.redo.length)return;
+  scheduleHistory.undo.push(scheduleHistorySnapshot());
+  if(scheduleHistory.undo.length>scheduleHistory.limit)scheduleHistory.undo.shift();
+  restoreScheduleHistory(scheduleHistory.redo.pop());
+  toast('다시 실행되었습니다',1500);
 }
 
 function escapeHTML(s){
@@ -521,6 +572,7 @@ function renderSchedule(){
         if(!target)return;
         const occurrenceDate=blockCheck.dataset.occurrenceDate;
         target.doneDates=target.doneDates&&typeof target.doneDates==='object'?target.doneDates:{};
+        recordScheduleHistory();
         if(blockCheck.checked)target.doneDates[occurrenceDate]=true;
         else delete target.doneDates[occurrenceDate];
         (data.weeklyTasks||[]).filter(task=>task.scheduleBlockId===target.id&&task.date===occurrenceDate)
@@ -604,6 +656,8 @@ function renderSelection(){
     <button class="mini" id="editSelectedBlock" ${block?'':'disabled'}>편집</button>
     <button class="mini" id="copyEventBtn" ${block?'':'disabled'}>복사</button>
     <button class="mini" id="pasteEventBtn" ${clipboardBlock?'':'disabled'}>붙여넣기</button>
+    <button class="mini schedule-history-button" id="undoScheduleBtn" type="button" title="실행 취소 (Ctrl/⌘ Z)" aria-label="실행 취소" ${scheduleHistory.undo.length?'':'disabled'}>↶</button>
+    <button class="mini schedule-history-button" id="redoScheduleBtn" type="button" title="다시 실행 (Ctrl/⌘ Y)" aria-label="다시 실행" ${scheduleHistory.redo.length?'':'disabled'}>↷</button>
     <button class="mini" id="deleteSelectedBlock" ${block?'':'disabled'}>삭제</button>
   `;
 
@@ -617,6 +671,7 @@ function renderSelection(){
         ?'매주 반복되는 이 일정을 전체 삭제할까요?'
         :'이 일정을 삭제할까요?';
       if(!confirm(message))return;
+      recordScheduleHistory();
       data.scheduleBlocks=data.scheduleBlocks.filter(b=>b.id!==block.id);
       selectedBlockId=null;
       selectedSlot=null;
@@ -626,6 +681,8 @@ function renderSelection(){
     };
   }
   $('pasteEventBtn').onclick=pasteScheduleBlock;
+  $('undoScheduleBtn').onclick=undoScheduleChange;
+  $('redoScheduleBtn').onclick=redoScheduleChange;
 }
 
 /* 복사 */
@@ -682,6 +739,7 @@ function pasteScheduleBlock(){
     doneDates:{}
   };
 
+  recordScheduleHistory();
   data.scheduleBlocks.push(copy);
 
   selectedBlockId=copy.id;
@@ -832,6 +890,11 @@ function beginBlockGesture(e,block,mode,element){
           if(updated.repeat)updated.day=newDay;
           else{updated.date=currentDate;updated.day=newDay;}
         }
+        const changed=updated.start!==data.scheduleBlocks[index].start||
+          updated.end!==data.scheduleBlocks[index].end||
+          updated.day!==data.scheduleBlocks[index].day||
+          updated.date!==data.scheduleBlocks[index].date;
+        if(changed)recordScheduleHistory();
         data.scheduleBlocks[index]=updated;
         selectedBlockId=updated.id;
         selectedSlot=null;
@@ -1086,6 +1149,7 @@ $('saveSchedule').onclick=()=>{
     color:$('scheduleColor').value
   };
 
+  recordScheduleHistory();
   if(editingBlockId){
     const index=data.scheduleBlocks.findIndex(b=>b.id===editingBlockId);
     if(index!==-1)data.scheduleBlocks[index]=block;
@@ -1336,6 +1400,7 @@ function renderWeeklyTasks(){
       const date=input.dataset.weeklyTaskDate;
       const blockId=input.dataset.weeklyTaskBlock;
       const taskId=input.dataset.weeklyTaskId;
+      recordScheduleHistory();
       if(blockId){
         const block=data.scheduleBlocks.find(item=>item.id===blockId);
         if(block){
@@ -1354,6 +1419,7 @@ function renderWeeklyTasks(){
       const taskId=button.dataset.weeklyTaskDelete;
       const task=data.weeklyTasks.find(item=>item.id===taskId);
       if(!task||!confirm(`“${task.title}” 할 일을 삭제할까요?`))return;
+      recordScheduleHistory();
       data.weeklyTasks=data.weeklyTasks.filter(item=>item.id!==taskId);
       save();
     });
@@ -1440,6 +1506,7 @@ function openWeeklyTaskModal(){
     const taskEnd=taskStart+duration;
     if(placeInSchedule&&(!Number.isFinite(taskStart)||taskEnd>1440))return toast('일정이 자정을 넘지 않도록 시작 시간이나 소요 시간을 조정해 주세요.');
     const task={id:uid(),title,date,subject,done:false,createdAt:new Date().toISOString()};
+    recordScheduleHistory();
     if(placeInSchedule){
       const blockId=uid();
       task.scheduleBlockId=blockId;
@@ -1997,6 +2064,20 @@ document.addEventListener('keydown',e=>{
   if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||document.activeElement?.isContentEditable)return;
 
   const weeklyView=document.querySelector('.page-view[data-page-view="weekly"]');
+  const shortcut=e.ctrlKey||e.metaKey;
+  const key=e.key.toLowerCase();
+  if(weeklyView?.classList.contains('active')&&shortcut&&key==='z'){
+    e.preventDefault();
+    if(e.shiftKey)redoScheduleChange();
+    else undoScheduleChange();
+    return;
+  }
+  if(weeklyView?.classList.contains('active')&&shortcut&&key==='y'){
+    e.preventDefault();
+    redoScheduleChange();
+    return;
+  }
+
   if((e.key==='Delete'||e.key==='Backspace')&&weeklyView?.classList.contains('active')&&selectedBlockId){
     const deleteButton=$('deleteSelectedBlock');
     if(deleteButton&&!deleteButton.disabled){

@@ -2262,3 +2262,9 @@ button.mini:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:no
   .phone-schedule-overview .schedule-block .block-repeat{font-size:7px!important;font-weight:500!important}
   .phone-schedule-overview .schedule-block .schedule-block-subject{font-size:6.5px!important;padding:0 3px}
 }
+
+.schedule-history-button{
+  min-width:34px;width:34px;height:32px;padding:0;
+  display:inline-grid;place-items:center;font-size:19px;line-height:1;
+}
+.schedule-history-button:disabled{opacity:.32}
