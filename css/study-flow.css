@@ -2205,3 +2205,37 @@ button.mini:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:no
   .weekly-task-delete{width:16px;height:16px;font-size:12px}
   .weekly-task-day-head strong{font-size:10px}
 }
+
+
+/* Dark schedule cards: restrained subject tint with a vivid subject edge. */
+.schedule-block{
+  --schedule-subject-color:#8296c8;
+  background-color:color-mix(in srgb,var(--schedule-subject-color) 18%,transparent)!important;
+  border:1px solid color-mix(in srgb,var(--schedule-subject-color) 30%,transparent)!important;
+  border-left:4px solid var(--schedule-subject-color)!important;
+  color:#F8FAFC!important;
+  text-shadow:none!important;
+}
+.schedule-block.class{--schedule-subject-color:#78A9E6}
+.schedule-block.study{--schedule-subject-color:#9D88D8}
+.schedule-block.personal{--schedule-subject-color:#D97FA5}
+.schedule-block.other{--schedule-subject-color:#75BDB5}
+.schedule-block .block-title{
+  color:#F8FAFC!important;font-weight:800;
+  -webkit-text-stroke:0 transparent!important;text-shadow:none!important;
+}
+.schedule-block .block-time,
+.schedule-block .block-repeat{
+  color:#CBD5E1!important;opacity:1!important;
+  -webkit-text-stroke:0 transparent!important;text-shadow:none!important;
+}
+.schedule-block .block-status{color:#CBD5E1!important}
+.schedule-block .schedule-block-subject{
+  border:1px solid color-mix(in srgb,var(--schedule-subject-color) 45%,transparent)!important;
+  background-color:color-mix(in srgb,var(--schedule-subject-color) 25%,transparent)!important;
+  color:color-mix(in srgb,var(--schedule-subject-color) 58%,#fff)!important;
+  -webkit-text-stroke:0 transparent!important;text-shadow:none!important;
+}
+.schedule-block.selected{
+  border-left:4px solid var(--schedule-subject-color)!important;
+}
