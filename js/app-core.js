@@ -432,6 +432,12 @@ function renderSchedule(){
     col.className='day-column'+(date===today?' today':'')+(date===focusedScheduleDate?' is-focused':'');
     col.dataset.date=date;
     col.style.height=totalHeight+'px';
+    for(let minute=viewStart;minute<viewEnd;minute+=HOUR){
+      const line=document.createElement('div');
+      line.className='schedule-hour-line';
+      line.style.top=((minute-viewStart)/HOUR*HOUR_HEIGHT)+'px';
+      col.appendChild(line);
+    }
 
     col.addEventListener('pointerdown',event=>{
       if(isPhoneSchedule()&&!schedulePhoneEditMode)return;
@@ -541,10 +547,7 @@ function renderSchedule(){
       el.dataset.id=block.id;
       el.style.top=visible.top+'px';
       el.style.height=visible.height+'px';
-      const visibleStart=Math.max(block.start,viewStart);
-      const minutesToNextHour=60-(visibleStart%60);
-      el.style.setProperty('--schedule-hour-height',HOUR_HEIGHT+'px');
-      el.style.setProperty('--schedule-first-hour-line',(minutesToNextHour/60*HOUR_HEIGHT)+'px');
+
       if(/^#[0-9a-fA-F]{6}$/.test(block.color||'')){
         const paletteColor=getSchedulePaletteColor(block.color);
         const socialYellow=String(block.subject||'').trim()==='사회'||String(block.subject||'').trim()==='통합사회';
