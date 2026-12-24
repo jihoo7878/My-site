@@ -166,20 +166,18 @@ function getBlockVisibleRange(block){
   };
 }
 
-/* 주간 시간표 요약: 일정 데이터를 읽기만 하며 저장 구조는 변경하지 않습니다. */
+/* 주간 시간표 요약: 일정 데이터에서 주간 지표만 계산합니다. */
 let focusedScheduleDate=todayISO();
 
 function renderScheduleOverview(dates){
   const mount=$('scheduleOverview');
-  const grid=$('scheduleGrid');
-  if(!mount||!grid)return;
+  if(!mount)return;
 
   const days=dates.map(date=>{
     const items=blocksForDate(date);
     const planned=items.reduce((sum,item)=>sum+Math.max(0,Number(item.end)-Number(item.start)),0);
     const completed=items.filter(item=>!!item.doneDates?.[date]).length;
-    const weekday=['일','월','화','수','목','금','토'][new Date(date+'T12:00:00').getDay()];
-    return {date,weekday,items,planned,completed};
+    return {date,items,planned,completed};
   });
   const totalMinutes=days.reduce((sum,day)=>sum+day.planned,0);
   const totalItems=days.reduce((sum,day)=>sum+day.items.length,0);
@@ -207,41 +205,11 @@ function renderScheduleOverview(dates){
         <span class="schedule-kpi-track"><i style="width:${completion}%"></i></span>
         <span class="schedule-kpi-note">${completion}% 완료</span>
       </article>
-    </div>
-    <div class="schedule-week-strip" role="group" aria-label="요일로 이동">
-      ${days.map(day=>{
-        const d=new Date(day.date+'T12:00:00');
-        const current=day.date===todayISO();
-        return `<button class="schedule-day-chip${day.date===focusedScheduleDate?' is-focused':''}${current?' is-today':''}" type="button" data-schedule-focus="${day.date}" aria-pressed="${day.date===focusedScheduleDate}" aria-label="${day.date}, ${day.items.length}개 일정, ${day.completed}개 완료">
-          <span>${day.weekday}${current?' · 오늘':''}</span>
-          <strong>${d.getMonth()+1}/${d.getDate()}</strong>
-          <small>${day.items.length?day.completed+'/'+day.items.length+' 완료':'일정 없음'}</small>
-        </button>`;
-      }).join('')}
     </div>`;
-
-  mount.querySelectorAll('[data-schedule-focus]').forEach(button=>{
-    button.addEventListener('click',()=>{
-      focusedScheduleDate=button.dataset.scheduleFocus;
-      mount.querySelectorAll('[data-schedule-focus]').forEach(chip=>{
-        const active=chip.dataset.scheduleFocus===focusedScheduleDate;
-        chip.classList.toggle('is-focused',active);
-        chip.setAttribute('aria-pressed',String(active));
-      });
-      grid.querySelectorAll('.schedule-day-head,.day-column').forEach(cell=>{
-        cell.classList.toggle('is-focused',cell.dataset.date===focusedScheduleDate);
-      });
-      const target=grid.querySelector(`.day-column[data-date="${focusedScheduleDate}"]`);
-      if(target){
-        const scroll=$('scheduleScroll');
-        const left=Math.max(0,target.offsetLeft-(grid.querySelector('.time-column')?.offsetWidth||55));
-        scroll.scrollTo({left,behavior:'smooth'});
-      }
-    });
-  });
 }
 
 /* 주간 시간표 그리기 */
+
 /* 시간표 영역: 가로 스와이프만 시간표를 이동시키고 세로 스와이프는 페이지에 맡김 */
 function enableScheduleHorizontalSwipe(){
   const scroll=$('scheduleScroll');
@@ -369,10 +337,26 @@ function renderSchedule(){
 
     head.className='schedule-day-head'+(date===today?' today':'')+(date===focusedScheduleDate?' is-focused':'');
     head.dataset.date=date;
+    head.setAttribute('role','button');
+    head.setAttribute('tabindex','0');
+    head.setAttribute('aria-pressed',String(date===focusedScheduleDate));
+    head.setAttribute('aria-label',`${date} 시간표 선택`);
     head.innerHTML=`
       <span>${DAY_NAMES[d.getDay()]}요일</span>
       <strong>${d.getMonth()+1}/${d.getDate()}</strong>
     `;
+    const focusDay=()=>{
+      focusedScheduleDate=date;
+      grid.querySelectorAll('.schedule-day-head,.day-column').forEach(cell=>{
+        const active=cell.dataset.date===date;
+        cell.classList.toggle('is-focused',active);
+        if(cell.classList.contains('schedule-day-head'))cell.setAttribute('aria-pressed',String(active));
+      });
+    };
+    head.addEventListener('click',focusDay);
+    head.addEventListener('keydown',event=>{
+      if(event.key==='Enter'||event.key===' '){event.preventDefault();focusDay();}
+    });
 
     grid.appendChild(head);
   });

@@ -1892,3 +1892,49 @@ button.mini:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:no
   .schedule-day-chip>small{font-size:7px}
   .week-label{min-width:0;font-size:10px}
 }
+
+
+/* Readable time axis and larger schedule card typography */
+#scheduleGrid.week-grid{
+  grid-template-columns:66px repeat(7,minmax(0,1fr))!important;
+}
+#scheduleGrid .time-label{
+  box-sizing:border-box;
+  padding-right:8px;
+  text-align:right;
+  font-size:10px;
+  line-height:1;
+  font-variant-numeric:tabular-nums;
+}
+#scheduleGrid .time-label span{
+  display:inline-block;
+  top:-5px;
+  padding:1px 4px;
+  border-radius:5px;
+  white-space:nowrap;
+}
+#scheduleGrid .schedule-day-head{
+  cursor:pointer;
+  user-select:none;
+  -webkit-user-select:none;
+}
+#scheduleGrid .schedule-day-head:hover{background:#27324a}
+#scheduleGrid .schedule-day-head:focus-visible{
+  outline:2px solid #91a7ff;
+  outline-offset:-3px;
+  z-index:7;
+}
+#scheduleGrid .schedule-block .block-title{
+  font-size:11px;
+  line-height:1.25;
+}
+#scheduleGrid .schedule-block .block-time,
+#scheduleGrid .schedule-block .block-repeat{
+  font-size:9.5px;
+  line-height:1.2;
+}
+@media(max-width:560px){
+  #scheduleGrid.week-grid{grid-template-columns:42px repeat(7,minmax(0,1fr))!important}
+  #scheduleGrid .time-label{padding-right:4px;font-size:8px}
+  #scheduleGrid .schedule-block .block-title{font-size:7.5px}
+}
