@@ -109,9 +109,7 @@ function isPhoneSchedule(){
 let schedulePhoneEditMode=false;
 
 function getScheduleVisibleRange(){
-  return isPhoneSchedule() && !schedulePhoneEditMode
-    ? {start:360,end:1440}
-    : {start:data.scheduleView.start,end:data.scheduleView.end};
+  return {start:data.scheduleView.start,end:data.scheduleView.end};
 }
 
 function updatePhoneScheduleModeUI(){
@@ -130,7 +128,28 @@ function updatePhoneScheduleModeUI(){
   $('scheduleEditModeBtn').style.display=phone&&!schedulePhoneEditMode?'':'none';
   $('scheduleFinishEditBtn').style.display=phone&&schedulePhoneEditMode?'':'none';
 
-  HOUR_HEIGHT=phone&&!schedulePhoneEditMode?16:32.4;
+  const dayPicker=$('schedulePhoneDays');
+  if(dayPicker){
+    const dates=getWeekDates();
+    dayPicker.innerHTML=dates.map(date=>{
+      const d=new Date(date+'T12:00:00');
+      const day=DAY_NAMES[d.getDay()];
+      const active=date===focusedScheduleDate;
+      return `<button class="schedule-phone-day${active?' active':''}${date===todayISO()?' today':''}" type="button" data-phone-schedule-date="${date}" aria-pressed="${active}" aria-label="${date} 시간표 보기"><span>${day}</span><strong>${d.getMonth()+1}/${d.getDate()}</strong></button>`;
+    }).join('');
+    dayPicker.style.display=phone&&!schedulePhoneEditMode?'grid':'none';
+    dayPicker.querySelectorAll('[data-phone-schedule-date]').forEach(button=>{
+      button.addEventListener('click',()=>{
+        focusedScheduleDate=button.dataset.phoneScheduleDate;
+        selectedBlockId=null;
+        selectedSlot=null;
+        pasteTarget={date:focusedScheduleDate,start:960};
+        renderSchedule();
+      });
+    });
+  }
+
+  HOUR_HEIGHT=phone&&!schedulePhoneEditMode?24:32.4;
 }
 
 $('scheduleEditModeBtn').addEventListener('click',()=>{
@@ -300,13 +319,15 @@ function getBlockProgress(block, date){
 
 function renderSchedule(){
   const grid=$('scheduleGrid');
-  const dates=getWeekDates();
+  const weekDates=getWeekDates();
   const today=todayISO();
-  if(!dates.includes(focusedScheduleDate)){
-    focusedScheduleDate=dates.includes(today)?today:dates[0];
+  if(!weekDates.includes(focusedScheduleDate)){
+    focusedScheduleDate=weekDates.includes(today)?today:weekDates[0];
   }
 
   updatePhoneScheduleModeUI();
+  const phonePreview=isPhoneSchedule()&&!schedulePhoneEditMode;
+  const dates=phonePreview?[focusedScheduleDate]:weekDates;
   const {start:viewStart,end:viewEnd}=getScheduleVisibleRange();
   const totalHeight=(viewEnd-viewStart)/HOUR*HOUR_HEIGHT;
 
@@ -315,7 +336,7 @@ function renderSchedule(){
   const previousTop=scroll.scrollTop;
 
   $('weekLabel').textContent=
-    `${viewedWeek.replaceAll('-','.')} ~ ${dates[6].replaceAll('-','.')}`;
+    `${weekDates[0].replaceAll('-','.')} ~ ${weekDates[6].replaceAll('-','.')}`;
 
   grid.innerHTML='';
 
@@ -1258,16 +1279,21 @@ function renderWeeklyTasks(){
   if(!list)return;
   const dates=getWeekDates();
   const today=todayISO();
-  const allDays=dates.map(date=>({
-    date,
-    items:weeklyTasksForDate(date),
-    day:DAY_NAMES[new Date(date+'T12:00:00').getDay()],
-    current:date===today
-  }));
-  const total=allDays.reduce((sum,day)=>sum+day.items.length,0);
-  const done=allDays.reduce((sum,day)=>sum+day.items.filter(item=>item.done).length,0);
-  $('weeklyTaskDate').textContent=`${dates[0].replaceAll('-','.')} – ${dates[6].replaceAll('-','.')}`;
-  $('weeklyTaskCount').textContent=`${done} / ${total} 완료`;
+  const allDays=dates.map(date=>{
+    const d=new Date(date+'T12:00:00');
+    return {date,items:weeklyTasksForDate(date),day:DAY_NAMES[d.getDay()],current:date===today};
+  });
+  const phone=isPhoneSchedule();
+  const activeDay=allDays.find(day=>day.date===focusedScheduleDate)||allDays.find(day=>day.date===today)||allDays[0];
+  const visibleDays=phone?[activeDay]:allDays;
+  const visibleTotal=visibleDays.reduce((sum,day)=>sum+day.items.length,0);
+  const visibleDone=visibleDays.reduce((sum,day)=>sum+day.items.filter(item=>item.done).length,0);
+  $('weeklyTaskDate').textContent=phone
+    ?`${activeDay.date.replaceAll('-','.')} · ${activeDay.day}요일`
+    :`${dates[0].replaceAll('-','.')} – ${dates[6].replaceAll('-','.')}`;
+  $('weeklyTaskCount').textContent=phone
+    ?`${visibleDone} / ${visibleTotal} 완료`
+    :`${visibleDone} / ${visibleTotal} 완료`;
 
   const taskMarkup=item=>`
     <div class="weekly-task-row ${item.done?'done':''}">
@@ -1284,23 +1310,47 @@ function renderWeeklyTasks(){
       ${item.removable?`<button class="weekly-task-delete" type="button" data-weekly-task-delete="${escapeHTML(item.taskId)}" aria-label="할 일 삭제">×</button>`:''}
     </div>`;
 
-  list.innerHTML=`
-    <div class="weekly-task-board">
-      <div class="weekly-task-gutter weekly-task-gutter-head">요일</div>
-      ${allDays.map(day=>{
-        const d=new Date(day.date+'T12:00:00');
-        return `<div class="weekly-task-day-head${day.current?' today':''}">
-          <span>${day.day}${day.current?' · 오늘':''}</span>
-          <strong>${d.getMonth()+1}/${d.getDate()}</strong>
-        </div>`;
-      }).join('')}
-      <div class="weekly-task-gutter weekly-task-gutter-body">할 일</div>
-      ${allDays.map(day=>`
-        <div class="weekly-task-day" data-weekly-task-day="${day.date}">
-          ${day.items.length?day.items.map(taskMarkup).join(''):'<div class="weekly-task-empty">없음</div>'}
-        </div>
-      `).join('')}
-    </div>`;
+  if(phone){
+    list.innerHTML=`
+      <div class="weekly-task-mobile-picker" role="group" aria-label="요일별 할 일">
+        ${allDays.map(day=>{
+          const d=new Date(day.date+'T12:00:00');
+          const active=day.date===activeDay.date;
+          return `<button class="weekly-task-mobile-day${active?' active':''}${day.current?' today':''}" type="button" data-weekly-task-select-date="${day.date}" aria-pressed="${active}"><span>${day.day}</span><strong>${d.getMonth()+1}/${d.getDate()}</strong></button>`;
+        }).join('')}
+      </div>
+      <div class="weekly-task-mobile-list">
+        ${activeDay.items.length?activeDay.items.map(taskMarkup).join(''):'<div class="weekly-task-empty">이 날에는 등록된 할 일이 없어요.</div>'}
+      </div>`;
+    list.querySelectorAll('[data-weekly-task-select-date]').forEach(button=>{
+      button.addEventListener('click',()=>{
+        const date=button.dataset.weeklyTaskSelectDate;
+        focusedScheduleDate=date;
+        selectedBlockId=null;
+        selectedSlot=null;
+        pasteTarget={date,start:960};
+        renderSchedule();
+      });
+    });
+  }else{
+    list.innerHTML=`
+      <div class="weekly-task-board">
+        <div class="weekly-task-gutter weekly-task-gutter-head">요일</div>
+        ${allDays.map(day=>{
+          const d=new Date(day.date+'T12:00:00');
+          return `<div class="weekly-task-day-head${day.current?' today':''}">
+            <span>${day.day}${day.current?' · 오늘':''}</span>
+            <strong>${d.getMonth()+1}/${d.getDate()}</strong>
+          </div>`;
+        }).join('')}
+        <div class="weekly-task-gutter weekly-task-gutter-body">할 일</div>
+        ${allDays.map(day=>`
+          <div class="weekly-task-day" data-weekly-task-day="${day.date}">
+            ${day.items.length?day.items.map(taskMarkup).join(''):'<div class="weekly-task-empty">없음</div>'}
+          </div>
+        `).join('')}
+      </div>`;
+  }
 
   list.querySelectorAll('[data-weekly-task-check]').forEach(input=>{
     input.addEventListener('change',()=>{

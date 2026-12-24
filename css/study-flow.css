@@ -1274,12 +1274,23 @@ button.mini:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:no
 /* PHONE ONLY: compact seven-day screenshot overview + explicit edit mode */
 @media (max-width:560px) {
   .schedule-phone-mode-actions{
-    display:flex;justify-content:flex-end;align-items:center;
+    display:flex;flex-direction:column;align-items:stretch;
     gap:8px;margin:0 0 10px;
   }
   .schedule-phone-mode-actions .mini{
-    min-width:104px;min-height:36px;font-size:12px;font-weight:800;
+    align-self:flex-end;min-width:104px;min-height:36px;font-size:12px;font-weight:800;
   }
+  .schedule-phone-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+  .schedule-phone-day{
+    min-width:0;min-height:42px;padding:4px 2px;border:1px solid #30394e;
+    border-radius:10px;background:#151b28;color:#aeb9d3;display:flex;
+    flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  }
+  .schedule-phone-day span{font-size:10px;font-weight:700}
+  .schedule-phone-day strong{font-size:9px;color:var(--text)}
+  .schedule-phone-day.today{border-color:#586e9d}
+  .schedule-phone-day.active{background:#293957;border-color:#9aafff;color:#dce5ff;box-shadow:0 3px 10px #0003}
+  .schedule-phone-day.active strong{color:#fff}
   .phone-schedule-overview .schedule-top-actions,
   .phone-schedule-overview .schedule-settings,
   .phone-schedule-overview .schedule-help,
@@ -1297,34 +1308,34 @@ button.mini:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:no
   .phone-schedule-overview .week-nav .mini{padding:5px 7px;font-size:10px}
   .phone-schedule-overview .week-label{min-width:0;flex:1;font-size:10px}
   .phone-schedule-overview .schedule-scroll{
-    overflow:visible!important;border-radius:8px;
+    overflow:visible!important;border-radius:12px;
   }
   .phone-schedule-overview .week-grid{
     width:100%!important;min-width:0!important;
-    grid-template-columns:25px repeat(7,minmax(0,1fr));
+    grid-template-columns:52px minmax(0,1fr);
   }
   .phone-schedule-overview .schedule-corner,
-  .phone-schedule-overview .schedule-day-head{height:31px}
-  .phone-schedule-overview .schedule-day-head{font-size:8px;line-height:1}
-  .phone-schedule-overview .schedule-day-head strong{font-size:9px}
-  .phone-schedule-overview .time-label{font-size:7px}
-  .phone-schedule-overview .time-label span{padding:0 1px}
+  .phone-schedule-overview .schedule-day-head{height:40px}
+  .phone-schedule-overview .schedule-day-head{font-size:10px;line-height:1.15}
+  .phone-schedule-overview .schedule-day-head strong{font-size:12px}
+  .phone-schedule-overview .time-label{font-size:9px}
+  .phone-schedule-overview .time-label span{padding:0 2px}
   .phone-schedule-overview .day-column{
     background-image:repeating-linear-gradient(
-      to bottom,transparent 0,transparent 13.4px,
-      #293246 13.4px,#293246 14.4px
+      to bottom,transparent 0,transparent 23.4px,
+      #293246 23.4px,#293246 24.4px
     );
   }
   .phone-schedule-overview .schedule-block{
-    left:1px;right:1px;padding:1px 1px;border-radius:3px;
-    font-size:6.5px;line-height:1.08;border-width:1px;
+    left:3px;right:3px;padding:5px 7px;border-radius:9px;
+    font-size:10px;line-height:1.25;border-width:1px;
     touch-action:pan-y;cursor:default;
   }
   .phone-schedule-overview .block-title{
-    font-size:6.5px;line-height:1.08;overflow-wrap:anywhere;
+    font-size:11px;line-height:1.25;overflow-wrap:anywhere;
   }
   .phone-schedule-overview .block-time,
-  .phone-schedule-overview .block-repeat{font-size:5.5px;margin-top:0}
+  .phone-schedule-overview .block-repeat{font-size:9px;margin-top:3px}
   .phone-schedule-overview .block-status{display:none}
   .phone-schedule-overview .schedule-block::after{display:none}
   .phone-schedule-overview .schedule-block.selected{
@@ -2136,6 +2147,30 @@ button.mini:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:no
   .weekly-task-row{padding:9px;gap:8px}
 }
 
+
+/* Mobile task view: choose one day and read its items without a seven-column squeeze. */
+@media(max-width:560px){
+  .weekly-task-mobile-picker{
+    display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-bottom:10px;
+  }
+  .weekly-task-mobile-day{
+    min-width:0;min-height:43px;padding:4px 2px;border:1px solid #30394e;
+    border-radius:10px;background:#151b28;color:#aeb9d3;display:flex;
+    flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  }
+  .weekly-task-mobile-day span{font-size:10px;font-weight:700}
+  .weekly-task-mobile-day strong{font-size:9px;color:var(--text)}
+  .weekly-task-mobile-day.today{border-color:#586e9d}
+  .weekly-task-mobile-day.active{background:#293957;border-color:#9aafff;color:#dce5ff}
+  .weekly-task-mobile-day.active strong{color:#fff}
+  .weekly-task-mobile-list{display:grid;gap:8px}
+  .weekly-task-mobile-list .weekly-task-row{padding:11px;gap:10px;border-radius:12px}
+  .weekly-task-mobile-list .weekly-task-row .todo-check{width:18px;height:18px;min-width:18px}
+  .weekly-task-mobile-list .weekly-task-copy{gap:4px}
+  .weekly-task-mobile-list .weekly-task-copy strong{font-size:12px;line-height:1.35}
+  .weekly-task-mobile-list .weekly-task-copy span{font-size:10px;line-height:1.4}
+  .weekly-task-mobile-list .weekly-task-delete{width:27px;height:27px;font-size:17px}
+}
 
 /* Seven day task board aligned to the timetable weekday columns */
 .weekly-task-board{
