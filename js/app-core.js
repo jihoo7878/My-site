@@ -465,9 +465,11 @@ function renderSchedule(){
       el.style.height=visible.height+'px';
       if(/^#[0-9a-fA-F]{6}$/.test(block.color||'')){
         const displayColor=getSchedulePaletteColor(block.color);
-        el.style.backgroundColor=displayColor;
-        el.style.borderColor=displayColor+'99';
-        el.style.setProperty('color',scheduleBlockTextColor(displayColor),'important');
+        const cardColor=scheduleBlockBackgroundColor(displayColor);
+        el.style.backgroundColor=cardColor;
+        el.style.borderColor=cardColor+'99';
+        el.style.setProperty('color','#ffffff','important');
+        el.style.textShadow='0 1px 1px #10152288';
       }
 
       const progress=getBlockProgress(block,date);
@@ -855,15 +857,11 @@ function getSchedulePaletteColor(color){
   return SCHEDULE_COLOR_MIGRATION[normalized]||color;
 }
 
-function scheduleBlockTextColor(color){
+function scheduleBlockBackgroundColor(color){
   const hex=String(color||'').replace('#','');
-  if(!/^[0-9a-fA-F]{6}$/.test(hex))return '#f8f9ff';
-  const channels=[0,2,4].map(index=>parseInt(hex.slice(index,index+2),16)/255)
-    .map(value=>value<=0.04045?value/12.92:((value+0.055)/1.055)**2.4);
-  const luminance=0.2126*channels[0]+0.7152*channels[1]+0.0722*channels[2];
-  const whiteContrast=1.05/(luminance+0.05);
-  const darkContrast=(luminance+0.05)/0.05;
-  return darkContrast>=whiteContrast?'#172033':'#f8f9ff';
+  if(!/^[0-9a-fA-F]{6}$/.test(hex))return '#354b7c';
+  const channels=[0,2,4].map(index=>parseInt(hex.slice(index,index+2),16));
+  return '#'+channels.map(value=>Math.round(value*0.6).toString(16).padStart(2,'0')).join('');
 }
 
 function renderScheduleColorOptions(selected='#9D88D8'){
