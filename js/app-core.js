@@ -1307,15 +1307,15 @@ function openWeeklyTaskModal(){
   const selected=selectedSlot?.date===date?selectedSlot:null;
   const start=selected?.start??960;
   const end=selected?.end??Math.min(1440,start+60);
-  const subjectNames=[...new Set(['국어','수학','영어','한국사','사회','과학','제2외국어',...(data.todoCategories||[]).filter(item=>item.type==='subject').map(item=>String(item.name||'').trim()).filter(Boolean)])];
+  const subjectNames=['국어','수학','영어','한국사','사회','과학','제2외국어'];
   openModal('할 일 추가',`
     <label class="muted" for="weeklyTaskTitleInput">할 일</label>
     <input class="field" id="weeklyTaskTitleInput" maxlength="100" placeholder="예: 수학 문제 20개 풀기">
-    <label class="muted" for="weeklyTaskSubjectInput" style="display:block;margin-top:12px">과목</label>
-    <select class="field" id="weeklyTaskSubjectInput">
-      <option value="">선택 안 함</option>
-      ${subjectNames.map(subject=>`<option value="${escapeHTML(subject)}">${escapeHTML(subject)}</option>`).join('')}
-    </select>
+    <label class="muted" style="display:block;margin-top:12px">과목</label>
+    <input type="hidden" id="weeklyTaskSubjectInput" value="">
+    <div class="schedule-subject-picker weekly-task-subject-picker" id="weeklyTaskSubjectOptions" role="group" aria-label="과목 선택">
+      ${subjectNames.map(subject=>`<button class="schedule-subject-chip" type="button" data-weekly-task-subject="${escapeHTML(subject)}" aria-pressed="false">${escapeHTML(subject)}</button>`).join('')}
+    </div>
     <label class="weekly-task-place-option">
       <input class="todo-check" type="checkbox" id="weeklyTaskPlaceInSchedule" ${selected?'checked':''}>
       <span><strong>시간표에도 배치</strong><small>체크하면 선택한 시간표 구간에 일정으로 추가돼요.</small></span>
@@ -1345,6 +1345,17 @@ function openWeeklyTaskModal(){
     closeModal();
     save();
     toast(placeInSchedule?'할 일을 시간표와 함께 추가했어요.':'할 일을 추가했어요.');
+  });
+  document.querySelectorAll('[data-weekly-task-subject]').forEach(button=>{
+    button.addEventListener('click',()=>{
+      const subject=button.dataset.weeklyTaskSubject;
+      $('weeklyTaskSubjectInput').value=subject;
+      document.querySelectorAll('[data-weekly-task-subject]').forEach(option=>{
+        const active=option.dataset.weeklyTaskSubject===subject;
+        option.classList.toggle('active',active);
+        option.setAttribute('aria-pressed',String(active));
+      });
+    });
   });
   $('weeklyTaskPlaceInSchedule').addEventListener('change',event=>{
     const hint=$('weeklyTaskPlaceHint');
