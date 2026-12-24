@@ -1684,7 +1684,17 @@ $('timerSubject').onchange=e=>{
 document.addEventListener('keydown',e=>{
   const tag=document.activeElement?.tagName;
 
-  if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT')return;
+  if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||document.activeElement?.isContentEditable)return;
+
+  const weeklyView=document.querySelector('.page-view[data-page-view="weekly"]');
+  if((e.key==='Delete'||e.key==='Backspace')&&weeklyView?.classList.contains('active')&&selectedBlockId){
+    const deleteButton=$('deleteSelectedBlock');
+    if(deleteButton&&!deleteButton.disabled){
+      e.preventDefault();
+      deleteButton.click();
+      return;
+    }
+  }
 
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='c'){
     const block=data.scheduleBlocks.find(b=>b.id===selectedBlockId);
