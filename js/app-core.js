@@ -1201,23 +1201,15 @@ function renderDday(){
   button.setAttribute('aria-label',`${item.name}, ${$('ddayCount').textContent}, 날짜 수정`);
 }
 
-/* 주간 플래너 할 일: 기존 시간표 일정은 해당 날짜에 자동으로 함께 표시합니다. */
-function weeklyTasksForSelectedDate(){
-  const date=focusedScheduleDate||todayISO();
+/* 주간 플래너 할 일: 시간표와 같은 요일 열에 일주일 전체를 표시합니다. */
+function weeklyTasksForDate(date){
   const scheduled=blocksForDate(date).map(block=>{
     const linked=data.weeklyTasks.find(task=>task.scheduleBlockId===block.id&&task.date===date);
     return {
       key:linked?.id||`schedule-${block.id}-${date}`,
-      title:block.title,
-      subject:block.subject||'',
-      date,
-      start:block.start,
-      end:block.end,
-      done:!!block.doneDates?.[date],
-      blockId:block.id,
-      taskId:linked?.id||'',
-      scheduled:true,
-      removable:false
+      title:block.title,subject:block.subject||'',date,
+      start:block.start,end:block.end,done:!!block.doneDates?.[date],
+      blockId:block.id,taskId:linked?.id||'',scheduled:true,removable:false
     };
   });
   const activeBlockIds=new Set(scheduled.map(item=>item.blockId));
@@ -1227,8 +1219,7 @@ function weeklyTasksForSelectedDate(){
       key:task.id,title:task.title,subject:task.subject||'',date,
       start:Number.isFinite(Number(task.start))?Number(task.start):null,
       end:Number.isFinite(Number(task.end))?Number(task.end):null,
-      done:!!task.done,blockId:'',taskId:task.id,
-      scheduled:false,removable:true
+      done:!!task.done,blockId:'',taskId:task.id,scheduled:false,removable:true
     }));
   return [...scheduled,...standalone].sort((a,b)=>(a.start??1441)-(b.start??1441));
 }
@@ -1236,29 +1227,55 @@ function weeklyTasksForSelectedDate(){
 function renderWeeklyTasks(){
   const list=$('weeklyTaskList');
   if(!list)return;
-  const date=focusedScheduleDate||todayISO();
-  const d=new Date(date+'T12:00:00');
-  $('weeklyTaskDate').textContent=`${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 ${DAY_NAMES[d.getDay()]}요일`;
-  const items=weeklyTasksForSelectedDate();
-  const done=items.filter(item=>item.done).length;
-  $('weeklyTaskCount').textContent=`${done} / ${items.length} 완료`;
-  list.innerHTML=items.length?items.map(item=>`
+  const dates=getWeekDates();
+  const today=todayISO();
+  const allDays=dates.map(date=>({
+    date,
+    items:weeklyTasksForDate(date),
+    day:DAY_NAMES[new Date(date+'T12:00:00').getDay()],
+    current:date===today
+  }));
+  const total=allDays.reduce((sum,day)=>sum+day.items.length,0);
+  const done=allDays.reduce((sum,day)=>sum+day.items.filter(item=>item.done).length,0);
+  $('weeklyTaskDate').textContent=`${dates[0].replaceAll('-','.')} – ${dates[6].replaceAll('-','.')}`;
+  $('weeklyTaskCount').textContent=`${done} / ${total} 완료`;
+
+  const taskMarkup=item=>`
     <div class="weekly-task-row ${item.done?'done':''}">
       <input class="todo-check weekly-task-check" type="checkbox"
         data-weekly-task-check="${escapeHTML(item.key)}"
         data-weekly-task-block="${escapeHTML(item.blockId)}"
         data-weekly-task-id="${escapeHTML(item.taskId)}"
+        data-weekly-task-date="${escapeHTML(item.date)}"
         ${item.done?'checked':''} aria-label="${escapeHTML(item.title)} 완료">
       <div class="weekly-task-copy">
         <strong>${escapeHTML(item.title)}</strong>
-        <span>${item.start!==null&&item.end!==null?`${timeText(item.start)}–${timeText(item.end)} · `:''}${item.subject?escapeHTML(item.subject)+' · ':''}${item.scheduled?'시간표 일정':'할 일'}</span>
+        <span>${item.start!==null&&item.end!==null?`${timeText(item.start)}–${timeText(item.end)} · `:''}${item.subject?escapeHTML(item.subject)+' · ':''}${item.scheduled?'시간표':'개별 할 일'}</span>
       </div>
       ${item.removable?`<button class="weekly-task-delete" type="button" data-weekly-task-delete="${escapeHTML(item.taskId)}" aria-label="할 일 삭제">×</button>`:''}
-    </div>
-  `).join(''):'<div class="weekly-task-empty">이 날의 할 일이 없어요. 시간표에서 드래그해 시간을 고르거나 할 일을 추가해 보세요.</div>';
+    </div>`;
+
+  list.innerHTML=`
+    <div class="weekly-task-board">
+      <div class="weekly-task-gutter weekly-task-gutter-head">요일</div>
+      ${allDays.map(day=>{
+        const d=new Date(day.date+'T12:00:00');
+        return `<div class="weekly-task-day-head${day.current?' today':''}">
+          <span>${day.day}${day.current?' · 오늘':''}</span>
+          <strong>${d.getMonth()+1}/${d.getDate()}</strong>
+        </div>`;
+      }).join('')}
+      <div class="weekly-task-gutter weekly-task-gutter-body">할 일</div>
+      ${allDays.map(day=>`
+        <div class="weekly-task-day" data-weekly-task-day="${day.date}">
+          ${day.items.length?day.items.map(taskMarkup).join(''):'<div class="weekly-task-empty">없음</div>'}
+        </div>
+      `).join('')}
+    </div>`;
 
   list.querySelectorAll('[data-weekly-task-check]').forEach(input=>{
     input.addEventListener('change',()=>{
+      const date=input.dataset.weeklyTaskDate;
       const blockId=input.dataset.weeklyTaskBlock;
       const taskId=input.dataset.weeklyTaskId;
       if(blockId){

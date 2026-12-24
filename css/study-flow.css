@@ -2125,3 +2125,48 @@ button.mini:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:no
   .weekly-task-actions{flex-direction:column;align-items:flex-end;gap:6px}
   .weekly-task-row{padding:9px;gap:8px}
 }
+
+
+/* Seven day task board aligned to the timetable weekday columns */
+.weekly-task-board{
+  display:grid;
+  grid-template-columns:76px repeat(7,minmax(0,1fr));
+  border:1px solid #30394e;border-radius:15px;overflow:hidden;
+  background:#141a27;
+}
+.weekly-task-gutter,.weekly-task-day-head,.weekly-task-day{
+  min-width:0;border-right:1px solid #30394e;
+}
+.weekly-task-gutter:nth-child(9),
+.weekly-task-day:nth-child(8){border-right:0}
+.weekly-task-gutter-head,.weekly-task-day-head{
+  min-height:48px;padding:7px 5px;border-bottom:1px solid #30394e;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  background:#1c2433;color:#aeb9d3;font-size:9px;text-align:center;
+}
+.weekly-task-gutter-head{color:#8793ad}
+.weekly-task-day-head strong{font-size:12px;color:var(--text)}
+.weekly-task-day-head.today{background:#283652}
+.weekly-task-day-head.today span{color:#aebeff}
+.weekly-task-gutter-body{padding:10px 5px;color:#8793ad;font-size:9px;text-align:center}
+.weekly-task-day{min-height:90px;padding:7px 5px;display:flex;flex-direction:column;align-items:stretch;gap:6px}
+.weekly-task-row{
+  align-items:flex-start;gap:5px;padding:7px 6px;border-radius:9px;
+  background:#20283a;border-color:#323e56;
+}
+.weekly-task-row .todo-check{width:14px;height:14px;min-width:14px;border-radius:4px}
+.weekly-task-copy{gap:3px}
+.weekly-task-copy strong{font-size:10px;line-height:1.35}
+.weekly-task-copy span{font-size:8px;line-height:1.35;overflow-wrap:anywhere}
+.weekly-task-delete{width:19px;height:19px;font-size:14px;border-radius:6px}
+.weekly-task-empty{padding:9px 2px;border:0;background:transparent;font-size:9px}
+@media(max-width:700px){
+  .weekly-task-board{grid-template-columns:54px repeat(7,minmax(0,1fr))}
+  .weekly-task-day{padding:5px 3px;gap:5px}
+  .weekly-task-row{padding:6px 3px;gap:4px}
+  .weekly-task-row .todo-check{width:12px;height:12px;min-width:12px}
+  .weekly-task-copy strong{font-size:8px}
+  .weekly-task-copy span{font-size:7px}
+  .weekly-task-delete{width:16px;height:16px;font-size:12px}
+  .weekly-task-day-head strong{font-size:10px}
+}
