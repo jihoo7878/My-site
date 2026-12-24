@@ -717,15 +717,17 @@ function renderScheduleSubjectOptions(selected=''){
   const container=$('scheduleSubjectOptions');
   if(!container)return;
   const base=['국어','수학','영어','한국사','사회','과학','제2외국어'];
+  const excluded=new Set(['선택안함','독서와작문','미적분1','영어2','화학반응의세계','역학과에너지','행성우주과학','고급대수']);
+  const normalize=subject=>String(subject||'').replace(/\\s+/g,'').toLowerCase();
   const custom=(data.todoCategories||[])
     .filter(category=>category.type==='subject')
     .map(category=>String(category.name||'').trim())
-    .filter(Boolean);
-  const subjects=[...new Set([...base,...custom])];
-  const options=['',...subjects];
-  container.innerHTML=options.map(subject=>{
+    .filter(subject=>subject&&!excluded.has(normalize(subject)));
+  const subjects=[...new Set([...base,...custom])]
+    .filter(subject=>!excluded.has(normalize(subject)));
+  container.innerHTML=subjects.map(subject=>{
     const active=subject===selected;
-    return `<button class="schedule-subject-chip${active?' active':''}" type="button" data-schedule-subject="${escapeHTML(subject)}" aria-pressed="${active}">${subject?escapeHTML(subject):'선택 안 함'}</button>`;
+    return `<button class="schedule-subject-chip${active?' active':''}" type="button" data-schedule-subject="${escapeHTML(subject)}" aria-pressed="${active}">${escapeHTML(subject)}</button>`;
   }).join('');
   container.querySelectorAll('[data-schedule-subject]').forEach(button=>{
     button.addEventListener('click',()=>{
