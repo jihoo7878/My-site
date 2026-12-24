@@ -1306,8 +1306,32 @@ function openWeeklyTaskModal(){
   const date=focusedScheduleDate||todayISO();
   const selected=selectedSlot?.date===date?selectedSlot:null;
   const start=selected?.start??960;
-  const end=selected?.end??Math.min(1440,start+60);
+  let duration=Math.max(10,Math.min(360,selected?selected.end-selected.start:60));
   const subjectNames=['국어','수학','영어','한국사','사회','과학','제2외국어'];
+  const updatePlacementHint=()=>{
+    const hint=$('weeklyTaskPlaceHint');
+    if(!$('weeklyTaskPlaceInSchedule').checked){
+      hint.textContent='시간표에 배치하지 않고 할 일 목록에만 추가합니다.';
+      return;
+    }
+    const taskStart=timeToMinutes($('weeklyTaskStart').value);
+    const taskEnd=taskStart+duration;
+    hint.textContent=`${timeText(taskStart)}–${timeText(taskEnd)} · ${$('weeklyTaskDurationText').textContent} 일정으로 배치합니다.`;
+  };
+  const updateDuration=value=>{
+    duration=Math.max(10,Math.min(360,Math.round(Number(value)/10)*10));
+    const hours=Math.floor(duration/60);
+    const minutes=duration%60;
+    $('weeklyTaskDurationHours').value=String(hours);
+    $('weeklyTaskDurationMinutes').value=String(minutes);
+    $('weeklyTaskDurationText').textContent=hours
+      ?(minutes?`${hours}시간 ${minutes}분`:`${hours}시간`)
+      :`${minutes}분`;
+    document.querySelectorAll('[data-weekly-task-duration]').forEach(button=>{
+      button.classList.toggle('active',Number(button.dataset.weeklyTaskDuration)===duration);
+    });
+    updatePlacementHint();
+  };
   openModal('할 일 추가',`
     <label class="muted" for="weeklyTaskTitleInput">할 일</label>
     <input class="field" id="weeklyTaskTitleInput" maxlength="100" placeholder="예: 수학 문제 20개 풀기">
@@ -1318,30 +1342,60 @@ function openWeeklyTaskModal(){
     </div>
     <label class="weekly-task-place-option">
       <input class="todo-check" type="checkbox" id="weeklyTaskPlaceInSchedule" ${selected?'checked':''}>
-      <span><strong>시간표에도 배치</strong><small>체크하면 선택한 시간표 구간에 일정으로 추가돼요.</small></span>
+      <span><strong>시간표에도 배치</strong><small>체크하면 일정 시작 시간과 소요 시간을 설정할 수 있어요.</small></span>
     </label>
-    <p class="weekly-task-place-hint" id="weeklyTaskPlaceHint">${selected?`선택 구간 ${timeText(start)}–${timeText(end)}에 추가합니다.`:'시간표에서 먼저 드래그한 구간이 있으면 그 시간에 배치해요. 없으면 16:00부터 1시간으로 추가합니다.'}</p>
+    <div id="weeklyTaskScheduleSettings" style="display:${selected?'block':'none'}">
+      <label class="muted" for="weeklyTaskStart">시작 시간</label>
+      <input class="field" id="weeklyTaskStart" type="time" value="${timeText(start)}">
+      <div class="schedule-duration-field" style="margin-top:12px">
+        <label class="muted">소요 시간</label>
+        <div class="schedule-duration-values">
+          <label class="schedule-duration-input"><input class="field" id="weeklyTaskDurationHours" type="number" min="0" max="6" step="1" value="1" aria-label="소요 시간 시간"><span>시간</span></label>
+          <label class="schedule-duration-input"><input class="field" id="weeklyTaskDurationMinutes" type="number" min="0" max="50" step="10" value="0" aria-label="소요 시간 분"><span>분</span></label>
+          <span class="schedule-duration-summary" id="weeklyTaskDurationText">1시간</span>
+        </div>
+        <div class="schedule-duration-presets" role="group" aria-label="소요 시간 빠른 선택">
+          <button class="schedule-duration-preset" type="button" data-weekly-task-duration="30">30분</button>
+          <button class="schedule-duration-preset" type="button" data-weekly-task-duration="60">1시간</button>
+          <button class="schedule-duration-preset" type="button" data-weekly-task-duration="90">1시간 30분</button>
+          <button class="schedule-duration-preset" type="button" data-weekly-task-duration="120">2시간</button>
+          <button class="schedule-duration-preset" type="button" data-weekly-task-duration="180">3시간</button>
+          <button class="schedule-duration-preset" type="button" data-weekly-task-duration="240">4시간</button>
+          <button class="schedule-duration-preset" type="button" data-weekly-task-duration="300">5시간</button>
+          <button class="schedule-duration-preset" type="button" data-weekly-task-duration="360">6시간</button>
+        </div>
+        <div class="schedule-duration-adjust">
+          <button class="schedule-duration-preset" type="button" id="weeklyTaskDurationMinus">−10분</button>
+          <span class="muted" style="font-size:11px">10분 단위 · 최대 6시간</span>
+          <button class="schedule-duration-preset" type="button" id="weeklyTaskDurationPlus">＋10분</button>
+        </div>
+      </div>
+    </div>
+    <p class="weekly-task-place-hint" id="weeklyTaskPlaceHint">${selected?`선택 구간 ${timeText(start)}–${timeText(start+duration)}에 추가합니다.`:'시간표에서 먼저 드래그한 구간이 있으면 그 시간에 배치해요. 없으면 16:00부터 설정한 시간으로 추가합니다.'}</p>
     <p class="muted weekly-task-date-hint">${date}에 추가됩니다.</p>
   `,()=>{
     const title=$('weeklyTaskTitleInput').value.trim();
     if(!title)return toast('할 일 내용을 입력해 주세요.');
     const subject=$('weeklyTaskSubjectInput').value;
     const placeInSchedule=$('weeklyTaskPlaceInSchedule').checked;
+    const taskStart=placeInSchedule?timeToMinutes($('weeklyTaskStart').value):start;
+    const taskEnd=taskStart+duration;
+    if(placeInSchedule&&(!Number.isFinite(taskStart)||taskEnd>1440))return toast('일정이 자정을 넘지 않도록 시작 시간이나 소요 시간을 조정해 주세요.');
     const task={id:uid(),title,date,subject,done:false,createdAt:new Date().toISOString()};
     if(placeInSchedule){
       const blockId=uid();
       task.scheduleBlockId=blockId;
-      task.start=start;
-      task.end=end;
+      task.start=taskStart;
+      task.end=taskEnd;
       data.scheduleBlocks.push({
-        id:blockId,title,start,end,day:new Date(date+'T12:00:00').getDay(),
+        id:blockId,title,start:taskStart,end:taskEnd,day:new Date(date+'T12:00:00').getDay(),
         date,repeat:false,type:'study',subject,doneDates:{},color:'#9D88D8'
       });
       selectedBlockId=blockId;
     }
     data.weeklyTasks.push(task);
     selectedSlot=null;
-    pasteTarget={date,start};
+    pasteTarget={date,start:placeInSchedule?taskStart:start};
     closeModal();
     save();
     toast(placeInSchedule?'할 일을 시간표와 함께 추가했어요.':'할 일을 추가했어요.');
@@ -1358,15 +1412,23 @@ function openWeeklyTaskModal(){
     });
   });
   $('weeklyTaskPlaceInSchedule').addEventListener('change',event=>{
-    const hint=$('weeklyTaskPlaceHint');
-    if(!event.target.checked){
-      hint.textContent='시간표에 배치하지 않고 할 일 목록에만 추가합니다.';
-    }else if(selected){
-      hint.textContent=`선택 구간 ${timeText(start)}–${timeText(end)}에 추가합니다.`;
-    }else{
-      hint.textContent='시간표에서 먼저 드래그한 구간이 있으면 그 시간에 배치해요. 없으면 16:00부터 1시간으로 추가합니다.';
-    }
+    $('weeklyTaskScheduleSettings').style.display=event.target.checked?'block':'none';
+    updatePlacementHint();
   });
+  $('weeklyTaskStart').addEventListener('input',updatePlacementHint);
+  const syncDurationInputs=()=>{
+    const hours=Math.max(0,Math.min(6,Number($('weeklyTaskDurationHours').value)||0));
+    const minutes=Math.max(0,Math.min(50,Math.round((Number($('weeklyTaskDurationMinutes').value)||0)/10)*10));
+    updateDuration(Math.min(360,hours*60+minutes));
+  };
+  $('weeklyTaskDurationHours').addEventListener('change',syncDurationInputs);
+  $('weeklyTaskDurationMinutes').addEventListener('change',syncDurationInputs);
+  document.querySelectorAll('[data-weekly-task-duration]').forEach(button=>{
+    button.addEventListener('click',()=>updateDuration(Number(button.dataset.weeklyTaskDuration)));
+  });
+  $('weeklyTaskDurationMinus').addEventListener('click',()=>updateDuration(duration-10));
+  $('weeklyTaskDurationPlus').addEventListener('click',()=>updateDuration(duration+10));
+  updateDuration(duration);
 }
 $('addWeeklyTaskBtn').addEventListener('click',openWeeklyTaskModal);
 
