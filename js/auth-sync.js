@@ -124,7 +124,7 @@ const authForm=document.getElementById('authForm');
     if(!authVerifyEmailBtn)return;
     const email=document.getElementById('authEmail').value.trim().toLowerCase();
     const wasRequested=signupEmailVerificationRequested&&signupVerificationEmail===email;
-    const hasPendingEmail=wasRequested||pendingEmailConfirmationEmail===email;
+    const hasPendingEmail=!!email&&(wasRequested||pendingEmailConfirmationEmail===email);
     authVerifyEmailBtn.hidden=!isSignUp;
     authVerifyEmailBtn.textContent=signupEmailVerified&&signupVerificationEmail===email?'인증 완료':(hasPendingEmail?'인증 완료':'인증하기');
     if(authResendEmailBtn){
@@ -141,7 +141,7 @@ const authForm=document.getElementById('authForm');
       authVerifyCountdown.textContent=remaining>0?`인증 링크 만료까지 ${formatVerificationTime(remaining)}`:'인증 링크가 만료됐어요. 새 인증 메일을 보내 주세요.';
       authVerifyCountdown.classList.toggle('expired',remaining<=0);
     }
-    if(authVerifyEmailHint)authVerifyEmailHint.hidden=!isSignUp;
+    if(authVerifyEmailHint)authVerifyEmailHint.hidden=!isSignUp||!email;
   }
   function formatVerificationTime(milliseconds){
     const totalSeconds=Math.max(0,Math.ceil(milliseconds/1000));
