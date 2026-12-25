@@ -272,7 +272,7 @@ const authForm=document.getElementById('authForm');
       message('인증이 완료되었습니다.');
     }catch(err){
       if(sendingNewEmail){signupEmailVerificationRequested=false;signupEmailVerified=false;signupVerificationEmail='';}
-      console.error('ROUTEN signup email verification:',err);
+      console.error('STUDYFLOW signup email verification:',err);
       const verifyError=/rate limit/i.test(err.message||'')
         ?'인증 메일 요청이 잠시 제한됐어요. 1분 정도 기다린 뒤 다시 시도해 주세요.'
         :(err.message||'인증 메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요.');
@@ -307,7 +307,7 @@ const authForm=document.getElementById('authForm');
       setPendingEmailConfirmation(email,Date.now());
       message('인증 메일을 다시 보냈어요. 만료 시간이 60분으로 초기화됐습니다. 받은 편지함과 스팸함을 확인해 주세요.');
     }catch(err){
-      console.error('ROUTEN signup email resend:',err);
+      console.error('STUDYFLOW signup email resend:',err);
       const resendError=/rate limit/i.test(err.message||'')
         ?'인증 메일 재전송이 잠시 제한됐어요. 1분 정도 기다린 뒤 다시 시도해 주세요.'
         :(err.message||'인증 메일을 다시 보내지 못했어요. 잠시 후 다시 시도해 주세요.');
@@ -532,7 +532,7 @@ const authForm=document.getElementById('authForm');
       await refreshProfile();
       toast('계정 데이터를 불러왔어요.');
     }catch(err){
-      console.error('ROUTEN data load error:',err);
+      console.error('STUDYFLOW data load error:',err);
       currentUser=null;
       showGate();
       message('데이터를 불러오지 못했어요. 네트워크와 Supabase RLS 설정을 확인해 주세요.',true);
@@ -553,7 +553,7 @@ const authForm=document.getElementById('authForm');
       if(currentUser&&currentUser.id===user.id)syncStatus.textContent='동기화됨';
       return true;
     }catch(error){
-      console.error('ROUTEN cloud save error:',error);
+      console.error('STUDYFLOW cloud save error:',error);
       if(currentUser&&currentUser.id===user.id)syncStatus.textContent='저장 오류';
       toast('클라우드 저장에 실패했어요. 인터넷 연결을 확인해 주세요.');
       return false;
@@ -614,7 +614,7 @@ const authForm=document.getElementById('authForm');
       if(error)throw error;
       message('비밀번호 재설정 링크를 이메일로 보냈어요. 받은 편지함과 스팸함을 확인해 주세요.');
     }catch(err){
-      console.error('ROUTEN password reset request error:',err);
+      console.error('STUDYFLOW password reset request error:',err);
       message(err.message||'재설정 이메일을 보내지 못했어요.',true);
     }finally{forgotPassword.disabled=false;}
   });
@@ -641,7 +641,7 @@ const authForm=document.getElementById('authForm');
       showGate();
       message('비밀번호가 변경됐어요. 새 비밀번호로 로그인해 주세요.');
     }catch(err){
-      console.error('ROUTEN password update error:',err);
+      console.error('STUDYFLOW password update error:',err);
       message(err.message||'비밀번호 변경에 실패했어요. 재설정 링크가 만료됐는지 확인해 주세요.',true);
     }finally{submit.disabled=false;submit.textContent='비밀번호 변경';}
   });
@@ -699,7 +699,7 @@ const authForm=document.getElementById('authForm');
         showNormalAuth();
         await loadUserData(user);
       }catch(err){
-        console.error('ROUTEN verified signup completion:',err);
+        console.error('STUDYFLOW verified signup completion:',err);
         message(err.message||'회원가입을 완료하지 못했어요. 입력 내용을 확인해 주세요.',true);
       }finally{signupCompletionInProgress=false;setBusy(false);}
       return;
@@ -715,7 +715,7 @@ const authForm=document.getElementById('authForm');
       if(pendingEmailConfirmationEmail===email)clearPendingEmailConfirmation();
       await loadUserData(result.user);
     }catch(err){
-      console.error('ROUTEN auth error:',err);
+      console.error('STUDYFLOW auth error:',err);
       message(err.message||'인증 중 문제가 발생했어요.',true);
     }finally{setBusy(false);}
   });
@@ -804,7 +804,7 @@ const authForm=document.getElementById('authForm');
         showLobby();
       }
     }catch(err){
-      console.error('ROUTEN Supabase init error:',err);
+      console.error('STUDYFLOW Supabase init error:',err);
       showLobby();
       message('Supabase 연결에 실패했어요. 로그인 시 연결 상태를 확인해 주세요.',true);
     }
