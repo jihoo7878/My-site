@@ -2277,13 +2277,18 @@ button.mini:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:no
 .schedule-block{z-index:10;opacity:1!important}
 .schedule-block.dragging{z-index:12}
 
+.auth-verification-actions{display:flex;gap:8px;margin-top:8px}
 .auth-verify-email{
-  display:block;width:100%;margin-top:8px;padding:9px 12px;
+  display:block;flex:1;min-width:0;margin:0;padding:9px 10px;
   border:1px solid #53658a;border-radius:10px;
   background:#202a3c;color:#e1e9ff;font-size:12px;font-weight:750;
 }
 .auth-verify-email:hover{background:#293751;border-color:#839bd4}
-.auth-verify-email:disabled{opacity:.6;cursor:wait}
+.auth-verify-email:disabled{opacity:.65;cursor:wait}
 .auth-verify-email[hidden]{display:none!important}
+.auth-verify-countdown{margin:7px 0 0;color:#aebbe0;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
+.auth-verify-countdown.expired{color:#ff9b9b}
+.auth-verify-countdown[hidden]{display:none!important}
 .auth-verify-email-hint{margin:5px 0 10px;color:#aebbe0;font-size:11px;line-height:1.55}
 .auth-verify-email-hint[hidden]{display:none!important}
+@media(max-width:380px){.auth-verification-actions{gap:6px}.auth-verify-email{padding:9px 6px;font-size:11px}}
