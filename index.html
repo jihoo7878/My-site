@@ -548,6 +548,8 @@
     <form id="authForm">
       <label for="authEmail">이메일</label>
       <input id="authEmail" type="email" autocomplete="email" required placeholder="name@example.com">
+      <button class="auth-verify-email" id="authVerifyEmailBtn" type="button" hidden>인증하기</button>
+      <p class="auth-verify-email-hint" id="authVerifyEmailHint" hidden>이름·닉네임·학년·비밀번호를 입력한 뒤 인증하기를 누르세요. 메일 링크를 누르고 버튼을 다시 누르면 확인됩니다.</p>
       <div id="authSignupFields" hidden>
         <label for="authName">이름</label>
         <input id="authName" type="text" maxlength="40" autocomplete="name" disabled>
@@ -559,8 +561,6 @@
       <label for="authPassword">비밀번호</label>
       <input id="authPassword" type="password" autocomplete="current-password" minlength="8" required placeholder="8자 이상">
       <button class="btn primary" id="authSubmit" type="submit">로그인</button>
-      <p class="auth-confirm-hint" id="authConfirmHint" hidden>① 이메일에서 인증 링크를 누르세요.<br>② 이 회원가입 화면으로 돌아와 아래 버튼을 누르세요.</p>
-      <button class="auth-confirm-email" id="authConfirmEmail" type="button" hidden>인증 확인하고 가입 완료</button>
     </form>
     <button id="forgotPassword" type="button">비밀번호를 잊으셨나요?</button>
     <form id="recoveryForm">
