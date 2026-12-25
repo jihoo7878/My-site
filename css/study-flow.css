@@ -2277,8 +2277,10 @@ button.mini:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:no
 .schedule-block{z-index:10;opacity:1!important}
 .schedule-block.dragging{z-index:12}
 
+.auth-confirm-hint{margin:12px 0 4px;color:#aebbe0;font-size:12px;line-height:1.7}
+.auth-confirm-hint[hidden]{display:none!important}
 #authConfirmEmail{
-  display:block;width:100%;margin-top:9px;padding:10px 14px;
+  display:block;width:100%;margin-top:9px;padding:12px 14px;
   border:1px solid #53658a;border-radius:10px;
   background:#202a3c;color:#e1e9ff;font-size:12px;font-weight:750;
 }
