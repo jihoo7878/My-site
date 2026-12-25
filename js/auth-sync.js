@@ -28,6 +28,7 @@
 const authForm=document.getElementById('authForm');
   const authHeading=document.getElementById('authHeading');
   const authSubmit=document.getElementById('authSubmit');
+  const authConfirmEmail=document.getElementById('authConfirmEmail');
   const authSwitch=document.getElementById('authSwitch');
   const authMessage=document.getElementById('authMessage');
   const authPassword=document.getElementById('authPassword');
@@ -42,6 +43,10 @@ const authForm=document.getElementById('authForm');
   const accountEmail=document.getElementById('accountEmail');
   const syncStatus=document.getElementById('syncStatus');
   let isSignUp=false;
+  const PENDING_EMAIL_CONFIRMATION_KEY='study-flow-pending-email-confirmation';
+  let pendingEmailConfirmationEmail='';
+  try{pendingEmailConfirmationEmail=(localStorage.getItem(PENDING_EMAIL_CONFIRMATION_KEY)||'').trim().toLowerCase();}catch(e){}
+  let confirmationLoginAllowed=false;
   let currentUser=null;
   let saveTimer=null;
   let loadingUser=false;
@@ -63,6 +68,7 @@ const authForm=document.getElementById('authForm');
     recoveryForm.style.display='block';
     authSwitch.style.display='none';
     forgotPassword.style.display='none';
+    if(authConfirmEmail)authConfirmEmail.hidden=true;
     message('');
   }
   function syncSignupFields(){
@@ -85,6 +91,7 @@ const authForm=document.getElementById('authForm');
     authSwitch.style.display='block';
     forgotPassword.style.display=isSignUp?'none':'block';
     syncSignupFields();
+    if(authConfirmEmail)authConfirmEmail.hidden=!pendingEmailConfirmationEmail||isSignUp;
   }
   function showLobby(){
     lobbyGate.style.display='block';
@@ -96,6 +103,75 @@ const authForm=document.getElementById('authForm');
     authGate.style.display='grid';
     accountControls.style.display='none';
   }
+  function setPendingEmailConfirmation(email){
+    pendingEmailConfirmationEmail=String(email||'').trim().toLowerCase();
+    try{localStorage.setItem(PENDING_EMAIL_CONFIRMATION_KEY,pendingEmailConfirmationEmail);}catch(e){}
+    if(authConfirmEmail)authConfirmEmail.hidden=!pendingEmailConfirmationEmail||isSignUp;
+  }
+  function clearPendingEmailConfirmation(){
+    pendingEmailConfirmationEmail='';
+    confirmationLoginAllowed=false;
+    try{localStorage.removeItem(PENDING_EMAIL_CONFIRMATION_KEY);}catch(e){}
+    if(authConfirmEmail)authConfirmEmail.hidden=true;
+  }
+  function isEmailConfirmed(user){
+    return !!(user?.email_confirmed_at||user?.confirmed_at);
+  }
+  function showPendingConfirmation(email,text='이메일에서 인증 링크를 누른 뒤, 돌아와서 “이메일 인증 확인”을 눌러 주세요.'){
+    isSignUp=false;
+    showNormalAuth();
+    document.getElementById('authEmail').value=email||pendingEmailConfirmationEmail;
+    authPassword.value='';
+    showGate();
+    message(text);
+  }
+  async function confirmPendingEmail(){
+    const email=document.getElementById('authEmail').value.trim().toLowerCase();
+    if(!email){message('가입한 이메일 주소를 입력해 주세요.',true);return;}
+    if(pendingEmailConfirmationEmail&&email!==pendingEmailConfirmationEmail){
+      message('가입 요청을 보낸 이메일 주소와 일치하지 않아요.',true);return;
+    }
+    authConfirmEmail.disabled=true;
+    authConfirmEmail.textContent='확인 중…';
+    try{
+      let user=null;
+      const {data:sessionInfo,error:sessionError}=await supabaseClient.auth.getSession();
+      if(sessionError)throw sessionError;
+      if(sessionInfo?.session?.user?.email?.toLowerCase()===email){
+        const {data:userInfo,error:userError}=await supabaseClient.auth.getUser();
+        if(userError)throw userError;
+        user=userInfo?.user||null;
+      }
+      if(!user){
+        const password=authPassword.value;
+        if(!password){message('이메일 인증 링크를 누른 뒤 확인해 주세요. 인증 세션이 없으면 비밀번호도 입력해 주세요.',true);return;}
+        confirmationLoginAllowed=true;
+        const {data:loginResult,error:loginError}=await supabaseClient.auth.signInWithPassword({email,password});
+        if(loginError)throw loginError;
+        user=loginResult?.user||null;
+      }
+      if(!user||user.email?.toLowerCase()!==email){
+        confirmationLoginAllowed=false;
+        message('인증 계정을 확인하지 못했어요. 이메일 주소를 확인해 주세요.',true);return;
+      }
+      if(!isEmailConfirmed(user)){
+        confirmationLoginAllowed=false;
+        message('아직 이메일 인증이 완료되지 않았어요. 받은 편지함이나 스팸함에서 인증 링크를 먼저 눌러 주세요.',true);return;
+      }
+      clearPendingEmailConfirmation();
+      isSignUp=false;
+      showNormalAuth();
+      await loadUserData(user);
+    }catch(err){
+      confirmationLoginAllowed=false;
+      console.error('ROUTEN email confirmation check error:',err);
+      message(err.message||'인증 상태를 확인하지 못했어요. 인증 링크를 확인한 뒤 다시 시도해 주세요.',true);
+    }finally{
+      authConfirmEmail.disabled=false;
+      authConfirmEmail.textContent='이메일 인증 확인';
+    }
+  }
+  authConfirmEmail?.addEventListener('click',confirmPendingEmail);
   function showApp(user){
     lobbyGate.style.display='none';
     authGate.style.display='none';
@@ -443,17 +519,27 @@ const authForm=document.getElementById('authForm');
           }
         });
         if(error)throw error;
-        if(result.session){
+        if(result.session&&isEmailConfirmed(result.user)){
+          clearPendingEmailConfirmation();
           await loadUserData(result.user);
         }else{
-          message('가입 요청이 완료됐어요. 이메일 인증 링크를 확인한 뒤 로그인해 주세요.');
+          setPendingEmailConfirmation(email);
+          message('가입 요청을 보냈어요. 이메일에서 인증 링크를 누른 뒤, 이 로그인 화면으로 돌아와 “이메일 인증 확인”을 눌러 주세요. 받은 편지함과 스팸함도 확인해 주세요.');
           isSignUp=false;
           showNormalAuth();
           authPassword.value='';
         }
       }else{
+        const pendingMatch=!!pendingEmailConfirmationEmail&&email.toLowerCase()===pendingEmailConfirmationEmail;
+        if(pendingMatch)confirmationLoginAllowed=true;
         const {data:result,error}=await supabaseClient.auth.signInWithPassword({email,password});
-        if(error)throw error;
+        if(error){confirmationLoginAllowed=false;throw error;}
+        if(pendingMatch&&!isEmailConfirmed(result.user)){
+          confirmationLoginAllowed=false;
+          message('아직 이메일 인증이 완료되지 않았어요. 받은 편지함이나 스팸함에서 인증 링크를 먼저 눌러 주세요.',true);
+          return;
+        }
+        if(pendingMatch)clearPendingEmailConfirmation();
         await loadUserData(result.user);
       }
     }catch(err){
@@ -515,7 +601,11 @@ const authForm=document.getElementById('authForm');
         if(event==='PASSWORD_RECOVERY'){
           setTimeout(()=>{showRecoveryForm();showGate();},0);
         }else if(event==='SIGNED_IN'&&session?.user&&!recoveryMode&&!recoveryRedirect){
-          setTimeout(()=>loadUserData(session.user),0);
+          if(pendingEmailConfirmationEmail&&session.user.email?.toLowerCase()===pendingEmailConfirmationEmail&&!confirmationLoginAllowed){
+            setTimeout(()=>showPendingConfirmation(session.user.email,'이메일 인증이 확인됐어요. “이메일 인증 확인”을 눌러 가입을 마무리해 주세요.'),0);
+          }else{
+            setTimeout(()=>loadUserData(session.user),0);
+          }
         }else if(event==='SIGNED_OUT'){
           currentUser=null;
           window.studyFlowAccountEmail='';
@@ -529,7 +619,12 @@ const authForm=document.getElementById('authForm');
         showRecoveryForm();
         showGate();
       }else if(sessionData.session?.user){
-        await loadUserData(sessionData.session.user);
+        const sessionUser=sessionData.session.user;
+        if(pendingEmailConfirmationEmail&&sessionUser.email?.toLowerCase()===pendingEmailConfirmationEmail){
+          showPendingConfirmation(sessionUser.email,'이메일 인증이 확인됐어요. “이메일 인증 확인”을 눌러 가입을 마무리해 주세요.');
+        }else{
+          await loadUserData(sessionUser);
+        }
       }else{
         showLobby();
       }
