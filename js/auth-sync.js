@@ -235,7 +235,10 @@ const authForm=document.getElementById('authForm');
     }catch(err){
       if(sendingNewEmail){signupEmailVerificationRequested=false;signupEmailVerified=false;signupVerificationEmail='';}
       console.error('ROUTEN signup email verification:',err);
-      message(err.message||'인증 메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요.',true);
+      const verifyError=/rate limit/i.test(err.message||'')
+        ?'인증 메일 요청이 잠시 제한됐어요. 1분 정도 기다린 뒤 다시 시도해 주세요.'
+        :(err.message||'인증 메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요.');
+      message(verifyError,true);
     }finally{
       authVerifyEmailBtn.disabled=false;
       refreshSignupVerificationUI();
