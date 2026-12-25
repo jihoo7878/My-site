@@ -611,18 +611,18 @@ const authForm=document.getElementById('authForm');
           signupEmailVerified=false;
           message('이메일 인증을 완료해주세요.',true);return;
         }
-        const {data:updateResult,error:updateError}=await supabaseClient.auth.updateUser({
-          password,
-          data:{name,nickname,grade,study_flow_signup_pending:false}
-        });
-        if(updateError)throw updateError;
-        user=updateResult?.user||user;
         const profileRecord={id:user.id,name,nickname,nickname_lower:nickname.toLowerCase(),grade};
         const {error:profileError}=await supabaseClient.from('profiles').upsert(profileRecord,{onConflict:'id'});
         if(profileError){
           if(profileError.code==='23505')throw new Error('이미 사용 중인 닉네임입니다. 다른 닉네임을 입력해 주세요.');
           throw profileError;
         }
+        const {data:updateResult,error:updateError}=await supabaseClient.auth.updateUser({
+          password,
+          data:{name,nickname,grade,study_flow_signup_pending:false}
+        });
+        if(updateError)throw updateError;
+        user=updateResult?.user||user;
         clearPendingEmailConfirmation();
         try{localStorage.removeItem(SIGNUP_DRAFT_KEY);}catch(e){}
         isSignUp=false;
