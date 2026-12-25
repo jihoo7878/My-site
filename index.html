@@ -548,8 +548,12 @@
     <form id="authForm">
       <label for="authEmail">이메일</label>
       <input id="authEmail" type="email" autocomplete="email" required placeholder="name@example.com">
-      <button class="auth-verify-email" id="authVerifyEmailBtn" type="button" hidden>인증하기</button>
-      <p class="auth-verify-email-hint" id="authVerifyEmailHint" hidden>이메일 인증은 개인정보 입력 순서와 관계없이 진행할 수 있어요. 메일 링크를 누른 뒤 버튼을 다시 눌러 확인하세요.</p>
+      <div class="auth-verification-actions">
+        <button class="auth-verify-email" id="authVerifyEmailBtn" type="button" hidden>인증하기</button>
+        <button class="auth-verify-email auth-resend-email" id="authResendEmailBtn" type="button" hidden disabled>인증 메일 재전송</button>
+      </div>
+      <p class="auth-verify-countdown" id="authVerifyCountdown" aria-live="polite" hidden></p>
+      <p class="auth-verify-email-hint" id="authVerifyEmailHint" hidden>인증 링크는 기본 60분 동안 유효해요. 새 인증 메일은 전송 후 1분이 지나면 다시 보낼 수 있어요.</p>
       <div id="authSignupFields" hidden>
         <label for="authName">이름</label>
         <input id="authName" type="text" maxlength="40" autocomplete="name" disabled>
