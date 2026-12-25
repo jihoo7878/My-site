@@ -559,7 +559,8 @@
       <label for="authPassword">비밀번호</label>
       <input id="authPassword" type="password" autocomplete="current-password" minlength="8" required placeholder="8자 이상">
       <button class="btn primary" id="authSubmit" type="submit">로그인</button>
-      <button class="auth-confirm-email" id="authConfirmEmail" type="button" hidden>이메일 인증 확인</button>
+      <p class="auth-confirm-hint" id="authConfirmHint" hidden>① 이메일에서 인증 링크를 누르세요.<br>② 이 회원가입 화면으로 돌아와 아래 버튼을 누르세요.</p>
+      <button class="auth-confirm-email" id="authConfirmEmail" type="button" hidden>인증 확인하고 가입 완료</button>
     </form>
     <button id="forgotPassword" type="button">비밀번호를 잊으셨나요?</button>
     <form id="recoveryForm">
