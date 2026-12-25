@@ -47,6 +47,12 @@ const authForm=document.getElementById('authForm');
   let pendingEmailConfirmationEmail='';
   try{pendingEmailConfirmationEmail=(localStorage.getItem(PENDING_EMAIL_CONFIRMATION_KEY)||'').trim().toLowerCase();}catch(e){}
   let confirmationLoginAllowed=false;
+  let signupConfirmationCallback=false;
+  try{
+    const signupSearch=new URLSearchParams(window.location.search);
+    const signupHash=new URLSearchParams(window.location.hash.replace(/^#/,''));
+    signupConfirmationCallback=signupSearch.get('type')==='signup'||signupHash.get('type')==='signup'||!!signupSearch.get('code');
+  }catch(e){}
   let currentUser=null;
   let saveTimer=null;
   let loadingUser=false;
@@ -601,7 +607,10 @@ const authForm=document.getElementById('authForm');
         if(event==='PASSWORD_RECOVERY'){
           setTimeout(()=>{showRecoveryForm();showGate();},0);
         }else if(event==='SIGNED_IN'&&session?.user&&!recoveryMode&&!recoveryRedirect){
-          if(pendingEmailConfirmationEmail&&session.user.email?.toLowerCase()===pendingEmailConfirmationEmail&&!confirmationLoginAllowed){
+          const pendingSignup=(pendingEmailConfirmationEmail&&session.user.email?.toLowerCase()===pendingEmailConfirmationEmail)||signupConfirmationCallback;
+          if(pendingSignup&&!confirmationLoginAllowed){
+            if(!pendingEmailConfirmationEmail||session.user.email?.toLowerCase()!==pendingEmailConfirmationEmail)setPendingEmailConfirmation(session.user.email);
+            signupConfirmationCallback=false;
             setTimeout(()=>showPendingConfirmation(session.user.email,'이메일 인증이 확인됐어요. “이메일 인증 확인”을 눌러 가입을 마무리해 주세요.'),0);
           }else{
             setTimeout(()=>loadUserData(session.user),0);
@@ -620,7 +629,10 @@ const authForm=document.getElementById('authForm');
         showGate();
       }else if(sessionData.session?.user){
         const sessionUser=sessionData.session.user;
-        if(pendingEmailConfirmationEmail&&sessionUser.email?.toLowerCase()===pendingEmailConfirmationEmail){
+        const pendingSignup=(pendingEmailConfirmationEmail&&sessionUser.email?.toLowerCase()===pendingEmailConfirmationEmail)||signupConfirmationCallback;
+        if(pendingSignup){
+          if(!pendingEmailConfirmationEmail||sessionUser.email?.toLowerCase()!==pendingEmailConfirmationEmail)setPendingEmailConfirmation(sessionUser.email);
+          signupConfirmationCallback=false;
           showPendingConfirmation(sessionUser.email,'이메일 인증이 확인됐어요. “이메일 인증 확인”을 눌러 가입을 마무리해 주세요.');
         }else{
           await loadUserData(sessionUser);
