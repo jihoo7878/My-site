@@ -2277,13 +2277,13 @@ button.mini:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:no
 .schedule-block{z-index:10;opacity:1!important}
 .schedule-block.dragging{z-index:12}
 
-.auth-confirm-hint{margin:12px 0 4px;color:#aebbe0;font-size:12px;line-height:1.7}
-.auth-confirm-hint[hidden]{display:none!important}
-#authConfirmEmail{
-  display:block;width:100%;margin-top:9px;padding:12px 14px;
+.auth-verify-email{
+  display:block;width:100%;margin-top:8px;padding:9px 12px;
   border:1px solid #53658a;border-radius:10px;
   background:#202a3c;color:#e1e9ff;font-size:12px;font-weight:750;
 }
-#authConfirmEmail:hover{background:#293751;border-color:#839bd4}
-#authConfirmEmail:disabled{opacity:.6;cursor:wait}
-#authConfirmEmail[hidden]{display:none!important}
+.auth-verify-email:hover{background:#293751;border-color:#839bd4}
+.auth-verify-email:disabled{opacity:.6;cursor:wait}
+.auth-verify-email[hidden]{display:none!important}
+.auth-verify-email-hint{margin:5px 0 10px;color:#aebbe0;font-size:11px;line-height:1.55}
+.auth-verify-email-hint[hidden]{display:none!important}
