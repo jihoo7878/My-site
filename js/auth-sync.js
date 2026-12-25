@@ -77,6 +77,20 @@ const authForm=document.getElementById('authForm');
     authMessage.textContent=text||'';
     authMessage.classList.toggle('error',!!isError);
   }
+  function signupEmailRateLimitMessage(err,fallback){
+    const code=String(err?.code||'').toLowerCase();
+    const errorText=String(err?.message||'');
+    if(code==='over_request_rate_limit'){
+      return '짧은 시간에 인증 요청이 반복되어 잠시 제한됐어요. 몇 분 뒤 다시 시도해 주세요.';
+    }
+    if(code==='over_email_send_rate_limit'||/email rate limit exceeded/i.test(errorText)){
+      return '인증 메일 발송 한도에 도달했어요. 같은 이메일로 보낸 직후라면 1분 뒤 다시 시도해 주세요. 프로젝트 전체 발송 한도에 걸린 경우에는 한도가 풀릴 때까지 더 기다려야 해요.';
+    }
+    if(Number(err?.status)===429||/rate limit/i.test(errorText)){
+      return '인증 메일 요청이 제한됐어요. 잠시 후 다시 시도해 주세요. 1분 후에도 계속되면 프로젝트 전체 발송 한도가 원인일 수 있어요.';
+    }
+    return errorText||fallback;
+  }
   function setBusy(busy){
     authSubmit.disabled=busy;
     authSubmit.textContent=busy?'처리 중…':(isSignUp?'회원가입':'로그인');
@@ -273,10 +287,7 @@ const authForm=document.getElementById('authForm');
     }catch(err){
       if(sendingNewEmail){signupEmailVerificationRequested=false;signupEmailVerified=false;signupVerificationEmail='';}
       console.error('STUDYFLOW signup email verification:',err);
-      const verifyError=/rate limit/i.test(err.message||'')
-        ?'인증 메일 요청이 잠시 제한됐어요. 1분 정도 기다린 뒤 다시 시도해 주세요.'
-        :(err.message||'인증 메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요.');
-      message(verifyError,true);
+      message(signupEmailRateLimitMessage(err,'인증 메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요.'),true);
     }finally{
       authVerifyEmailBtn.disabled=false;
       refreshSignupVerificationUI();
@@ -308,10 +319,7 @@ const authForm=document.getElementById('authForm');
       message('인증 메일을 다시 보냈어요. 만료 시간이 60분으로 초기화됐습니다. 받은 편지함과 스팸함을 확인해 주세요.');
     }catch(err){
       console.error('STUDYFLOW signup email resend:',err);
-      const resendError=/rate limit/i.test(err.message||'')
-        ?'인증 메일 재전송이 잠시 제한됐어요. 1분 정도 기다린 뒤 다시 시도해 주세요.'
-        :(err.message||'인증 메일을 다시 보내지 못했어요. 잠시 후 다시 시도해 주세요.');
-      message(resendError,true);
+      message(signupEmailRateLimitMessage(err,'인증 메일을 다시 보내지 못했어요. 잠시 후 다시 시도해 주세요.'),true);
     }finally{refreshSignupVerificationUI();}
   });
   setInterval(()=>{if(isSignUp)refreshSignupVerificationUI();},1000);
