@@ -45,6 +45,7 @@ const authForm=document.getElementById('authForm');
   const syncStatus=document.getElementById('syncStatus');
   let isSignUp=false;
   const PENDING_EMAIL_CONFIRMATION_KEY='study-flow-pending-email-confirmation';
+  const SIGNUP_DRAFT_KEY='study-flow-signup-draft-v1';
   let pendingEmailConfirmationEmail='';
   try{pendingEmailConfirmationEmail=(localStorage.getItem(PENDING_EMAIL_CONFIRMATION_KEY)||'').trim().toLowerCase();}catch(e){}
   let signupEmailVerificationRequested=false;
@@ -94,6 +95,22 @@ const authForm=document.getElementById('authForm');
       authGrade.innerHTML='<option value="">학년 선택</option>'+PROFILE_GRADES.map(grade=>'<option value="'+escapeHTML(grade)+'">'+escapeHTML(grade)+'</option>').join('');
     }
   }
+  function saveSignupDraft(){
+    if(!isSignUp)return;
+    const draft={email:document.getElementById('authEmail').value.trim(),name:authName?.value.trim()||'',nickname:authNickname?.value.trim()||'',grade:authGrade?.value||''};
+    try{localStorage.setItem(SIGNUP_DRAFT_KEY,JSON.stringify(draft));}catch(e){}
+  }
+  function restoreSignupDraft(){
+    if(!isSignUp)return;
+    try{
+      const draft=JSON.parse(localStorage.getItem(SIGNUP_DRAFT_KEY)||'{}');
+      const emailField=document.getElementById('authEmail');
+      if(emailField&&!emailField.value&&draft.email)emailField.value=draft.email;
+      if(authName&&!authName.value&&draft.name)authName.value=draft.name;
+      if(authNickname&&!authNickname.value&&draft.nickname)authNickname.value=draft.nickname;
+      if(authGrade&&!authGrade.value&&draft.grade)authGrade.value=draft.grade;
+    }catch(e){}
+  }
   function refreshSignupVerificationUI(){
     if(!authVerifyEmailBtn)return;
     authVerifyEmailBtn.hidden=!isSignUp;
@@ -111,6 +128,7 @@ const authForm=document.getElementById('authForm');
     authSwitch.style.display='block';
     forgotPassword.style.display=isSignUp?'none':'block';
     syncSignupFields();
+    if(isSignUp)restoreSignupDraft();
     authPassword.required=!isSignUp;
     refreshSignupVerificationUI();
   }
@@ -157,6 +175,7 @@ const authForm=document.getElementById('authForm');
     document.getElementById('authEmail').value=signupVerificationEmail;
     fillSignupMetadata(user);
     authPassword.value='';
+    saveSignupDraft();
     showGate();
     message(text);
     refreshSignupVerificationUI();
@@ -170,6 +189,7 @@ const authForm=document.getElementById('authForm');
     return userInfo?.user||null;
   }
   async function handleSignupEmailVerification(){
+    saveSignupDraft();
     const email=document.getElementById('authEmail').value.trim().toLowerCase();
     if(!email){message('이메일 주소를 먼저 입력해 주세요.',true);document.getElementById('authEmail').focus();return;}
     let sendingNewEmail=false;
@@ -229,8 +249,10 @@ const authForm=document.getElementById('authForm');
       signupEmailVerified=false;
       signupVerificationEmail='';
     }
+    saveSignupDraft();
     refreshSignupVerificationUI();
   });
+  [authName,authNickname,authGrade].forEach(field=>field?.addEventListener('input',saveSignupDraft));
   function showApp(user){
     lobbyGate.style.display='none';
     authGate.style.display='none';
@@ -599,6 +621,7 @@ const authForm=document.getElementById('authForm');
           throw profileError;
         }
         clearPendingEmailConfirmation();
+        try{localStorage.removeItem(SIGNUP_DRAFT_KEY);}catch(e){}
         isSignUp=false;
         showNormalAuth();
         await loadUserData(user);
