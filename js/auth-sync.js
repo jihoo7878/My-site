@@ -162,30 +162,15 @@ const authForm=document.getElementById('authForm');
     refreshSignupVerificationUI();
   }
   async function checkSignupEmailVerification(email){
-    let user=null;
     const {data:sessionInfo,error:sessionError}=await supabaseClient.auth.getSession();
     if(sessionError)throw sessionError;
-    if(sessionInfo?.session?.user?.email?.toLowerCase()===email){
-      const {data:userInfo,error:userError}=await supabaseClient.auth.getUser();
-      if(userError)throw userError;
-      user=userInfo?.user||null;
-    }
-    if(!user&&authPassword.value){
-      const {data:loginResult,error:loginError}=await supabaseClient.auth.signInWithPassword({email,password:authPassword.value});
-      if(loginError){
-        if(/not confirmed|confirm your email|email not confirmed/i.test(loginError.message||''))return null;
-        throw loginError;
-      }
-      user=loginResult?.user||null;
-    }
-    return user;
+    if(sessionInfo?.session?.user?.email?.toLowerCase()!==email)return null;
+    const {data:userInfo,error:userError}=await supabaseClient.auth.getUser();
+    if(userError)throw userError;
+    return userInfo?.user||null;
   }
   async function handleSignupEmailVerification(){
     const email=document.getElementById('authEmail').value.trim().toLowerCase();
-    const password=authPassword.value;
-    const name=authName?.value.trim()||'';
-    const nickname=authNickname?.value.trim()||'';
-    const grade=authGrade?.value||'';
     if(!email){message('이메일 주소를 먼저 입력해 주세요.',true);document.getElementById('authEmail').focus();return;}
     let sendingNewEmail=false;
     authVerifyEmailBtn.disabled=true;
@@ -194,44 +179,31 @@ const authForm=document.getElementById('authForm');
       const requested=signupEmailVerificationRequested&&signupVerificationEmail===email;
       const legacyPending=pendingEmailConfirmationEmail===email;
       if(!requested&&!legacyPending){
-        if(password.length<8){message('인증 메일을 보내려면 비밀번호를 8자 이상 입력해 주세요.',true);return;}
-        if(!name||name.length>40){message('인증 메일을 보내려면 이름을 1~40자로 입력해 주세요.',true);return;}
-        if(nickname.length<2||nickname.length>24){message('인증 메일을 보내려면 닉네임을 2~24자로 입력해 주세요.',true);return;}
-        if(!PROFILE_GRADES.includes(grade)){message('인증 메일을 보내려면 학년을 선택해 주세요.',true);return;}
         signupEmailVerificationRequested=true;
         signupEmailVerified=false;
         signupVerificationEmail=email;
         sendingNewEmail=true;
-        const {data:result,error}=await supabaseClient.auth.signUp({
-          email,password,options:{
+        const {error}=await supabaseClient.auth.signInWithOtp({
+          email,
+          options:{
+            shouldCreateUser:true,
             emailRedirectTo:SUPABASE_URL.replace('https://ravpqvaosmulgddearso.supabase.co','https://my-site-2vt.pages.dev'),
-            data:{name,nickname,grade}
+            data:{study_flow_signup_pending:true}
           }
         });
         if(error)throw error;
         sendingNewEmail=false;
         setPendingEmailConfirmation(email);
-        if(isEmailConfirmed(result.user)){
-          signupEmailVerified=true;
-          fillSignupMetadata(result.user);
-          message('인증이 완료되었습니다.');
-        }else{
-          message('인증 메일을 보냈어요. 이메일의 인증 링크를 누른 뒤, 이 화면에서 “인증 완료” 버튼을 눌러 확인해 주세요.');
-        }
+        message('인증 메일을 보냈어요. 메일의 인증 링크를 누른 뒤, 이 화면으로 돌아와 “인증 완료”를 눌러 주세요.');
         return;
       }
+
       signupEmailVerificationRequested=true;
       signupVerificationEmail=email;
-      let user=null;
       signupVerificationCheckInProgress=true;
+      let user=null;
       try{user=await checkSignupEmailVerification(email);}
-      catch(err){
-        if(/invalid login credentials/i.test(err.message||'')){
-          message('인증이 완료되지 않았습니다. 이메일을 확인해주세요.',true);
-          return;
-        }
-        throw err;
-      }finally{signupVerificationCheckInProgress=false;}
+      finally{signupVerificationCheckInProgress=false;}
       if(!user||user.email?.toLowerCase()!==email||!isEmailConfirmed(user)){
         signupEmailVerified=false;
         message('인증이 완료되지 않았습니다. 이메일을 확인해주세요.',true);
@@ -243,8 +215,7 @@ const authForm=document.getElementById('authForm');
     }catch(err){
       if(sendingNewEmail){signupEmailVerificationRequested=false;signupEmailVerified=false;signupVerificationEmail='';}
       console.error('ROUTEN signup email verification:',err);
-      const databaseError=err.status>=500||err.code==='unexpected_failure'||/database error saving new user/i.test(err.message||'');
-      message(databaseError?'가입 정보를 저장하지 못했어요. 닉네임이 이미 사용 중인지 확인해 주세요.':(err.message||'인증 메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요.'),true);
+      message(err.message||'인증 메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요.',true);
     }finally{
       authVerifyEmailBtn.disabled=false;
       refreshSignupVerificationUI();
@@ -256,6 +227,7 @@ const authForm=document.getElementById('authForm');
     if(signupVerificationEmail&&email!==signupVerificationEmail){
       signupEmailVerificationRequested=false;
       signupEmailVerified=false;
+      signupVerificationEmail='';
     }
     refreshSignupVerificationUI();
   });
@@ -588,26 +560,43 @@ const authForm=document.getElementById('authForm');
       if(!signupEmailVerified||signupVerificationEmail!==email){
         message('이메일 인증을 완료해주세요.',true);return;
       }
-      if(password.length<8){message('비밀번호는 8자 이상 입력해 주세요.',true);return;}
+      const name=authName?.value.trim()||'';
+      const nickname=authNickname?.value.trim()||'';
+      const grade=authGrade?.value||'';
+      if(!name||name.length>40)return message('이름을 1~40자로 입력해 주세요.',true);
+      if(nickname.length<2||nickname.length>24)return message('닉네임을 2~24자로 입력해 주세요.',true);
+      if(!PROFILE_GRADES.includes(grade))return message('학년을 선택해 주세요.',true);
+      if(password.length<8)return message('비밀번호는 8자 이상 입력해 주세요.',true);
+
       setBusy(true);message('');
       signupCompletionInProgress=true;
       try{
-        let user=null;
         const {data:sessionInfo,error:sessionError}=await supabaseClient.auth.getSession();
         if(sessionError)throw sessionError;
-        if(sessionInfo?.session?.user?.email?.toLowerCase()===email){
-          const {data:userInfo,error:userError}=await supabaseClient.auth.getUser();
-          if(userError)throw userError;
-          user=userInfo?.user||null;
-        }
-        if(!user){
-          const {data:loginResult,error:loginError}=await supabaseClient.auth.signInWithPassword({email,password});
-          if(loginError)throw loginError;
-          user=loginResult?.user||null;
-        }
-        if(!user||!isEmailConfirmed(user)){
+        let user=sessionInfo?.session?.user||null;
+        if(!user||user.email?.toLowerCase()!==email){
           signupEmailVerified=false;
           message('이메일 인증을 완료해주세요.',true);return;
+        }
+        const userMetadata=user.user_metadata||{};
+        if(userMetadata.study_flow_signup_pending!==true){
+          message('이 이메일은 이미 가입되어 있어요. 로그인해 주세요.',true);return;
+        }
+        if(!isEmailConfirmed(user)){
+          signupEmailVerified=false;
+          message('이메일 인증을 완료해주세요.',true);return;
+        }
+        const {data:updateResult,error:updateError}=await supabaseClient.auth.updateUser({
+          password,
+          data:{name,nickname,grade,study_flow_signup_pending:false}
+        });
+        if(updateError)throw updateError;
+        user=updateResult?.user||user;
+        const profileRecord={id:user.id,name,nickname,nickname_lower:nickname.toLowerCase(),grade};
+        const {error:profileError}=await supabaseClient.from('profiles').upsert(profileRecord,{onConflict:'id'});
+        if(profileError){
+          if(profileError.code==='23505')throw new Error('이미 사용 중인 닉네임입니다. 다른 닉네임을 입력해 주세요.');
+          throw profileError;
         }
         clearPendingEmailConfirmation();
         isSignUp=false;
@@ -615,12 +604,7 @@ const authForm=document.getElementById('authForm');
         await loadUserData(user);
       }catch(err){
         console.error('ROUTEN verified signup completion:',err);
-        if(/not confirmed|confirm your email|email not confirmed/i.test(err.message||'')){
-          signupEmailVerified=false;
-          message('이메일 인증을 완료해주세요.',true);
-        }else{
-          message(err.message||'회원가입을 완료하지 못했어요. 입력 내용을 확인해 주세요.',true);
-        }
+        message(err.message||'회원가입을 완료하지 못했어요. 입력 내용을 확인해 주세요.',true);
       }finally{signupCompletionInProgress=false;setBusy(false);}
       return;
     }
@@ -689,7 +673,8 @@ const authForm=document.getElementById('authForm');
           setTimeout(()=>{showRecoveryForm();showGate();},0);
         }else if(event==='SIGNED_IN'&&session?.user&&!recoveryMode&&!recoveryRedirect){
           const pendingSignup=(pendingEmailConfirmationEmail&&session.user.email?.toLowerCase()===pendingEmailConfirmationEmail)||
-            (signupEmailVerificationRequested&&session.user.email?.toLowerCase()===signupVerificationEmail)||signupConfirmationCallback;
+            (signupEmailVerificationRequested&&session.user.email?.toLowerCase()===signupVerificationEmail)||
+            session.user.user_metadata?.study_flow_signup_pending===true||signupConfirmationCallback;
           if(pendingSignup&&(signupCompletionInProgress||signupVerificationCheckInProgress||signupEmailVerified))return;
           if(pendingSignup){
             signupConfirmationCallback=false;
@@ -711,7 +696,8 @@ const authForm=document.getElementById('authForm');
         showGate();
       }else if(sessionData.session?.user){
         const sessionUser=sessionData.session.user;
-        const pendingSignup=(pendingEmailConfirmationEmail&&sessionUser.email?.toLowerCase()===pendingEmailConfirmationEmail)||signupConfirmationCallback;
+        const pendingSignup=(pendingEmailConfirmationEmail&&sessionUser.email?.toLowerCase()===pendingEmailConfirmationEmail)||
+          sessionUser.user_metadata?.study_flow_signup_pending===true||signupConfirmationCallback;
         if(pendingSignup){
           signupConfirmationCallback=false;
           showPendingConfirmation(sessionUser.email,'이메일 인증 링크를 눌렀다면 아래 “인증 완료” 버튼을 눌러 상태를 확인해 주세요.',sessionUser);
